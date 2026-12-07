@@ -8,7 +8,8 @@ Monta dois bancos DuckDB independentes:
                     -> dbt build de novo sem dados novos (idempotência)
   B (full refresh): carrega lote 1 -> carrega lote 2 -> dbt build --full-refresh
   C (produção, ADR-04 D4.5): carrega lote 1 -> dbt build -> carrega lote 2
-                    -> execução de 15 min (limit_merge_days, sem testes full_scan)
+                    -> execução de 15 min (dbt run com limit_merge_days, sem testes e sem
+                       os modelos da tag daily, como o job da dbt Cloud, ADR-06 D6.4)
                     -> execução diária (sem limite, lookback cobrindo o intervalo)
 
 Depois compara, linha a linha (EXCEPT ALL nos dois sentidos), todas as tabelas de marts.
@@ -120,17 +121,9 @@ def main() -> None:
     # caminho do adiamento. O lote 2 cobre ~5 dias de ingestão, então a "diária" da simulação
     # usa lookback de 7 dias (em produção, 27h: 24h entre diárias + 3h de margem).
     limite = '{"limit_merge_days": 10, "business_today": "2026-11-25"}'
-    dbt(["build", "--vars", limite], db_c, excluir=("tag:full_scan",))
-    con_c = duckdb.connect(str(db_c), read_only=True)
-    adiadas = con_c.execute(
-        """
-        select count(*) from intermediate.int_transactions i
-        left join marts.fct_transactions f using (transaction_id)
-        where f.transaction_id is null or f._last_ingested_at <> i._last_ingested_at
-            or coalesce(f.settlement_id, '') <> coalesce(i.settlement_id, '')
-        """
-    ).fetchone()[0]
-    con_c.close()
+    dbt(["run", "--vars", limite], db_c, excluir=("tag:daily", "metricflow_time_spine"))
+    db_c_15min = PASTA / "producao_15min.duckdb"
+    shutil.copy(db_c, db_c_15min)
     dbt(["build", "--vars", '{"incremental_lookback_hours": 168}'], db_c)
 
     print("\nComparação (linhas só em A / só em B):")
@@ -155,6 +148,14 @@ def main() -> None:
         status = "OK" if so_c == so_b == 0 else "DIFERENTE"
         ok &= status == "OK"
         print(f"  {t:<34} só_C={so_c:>4}  só_B={so_b:>4}  {status}")
+    con.execute(f"attach '{db_c_15min}' as c15 (read_only)")
+    adiadas = con.execute(
+        """
+        select count(*) from (
+            select * from b.marts.fct_transactions except all select * from c15.marts.fct_transactions
+        )
+        """
+    ).fetchone()[0]
     print(f"Transações adiadas pela execução de 15 min (limite de 10 dias na simulação) e aplicadas pela diária: {adiadas}")
 
     # Quantas transações o incremental reescreveu (as afetadas pelo lote 2).

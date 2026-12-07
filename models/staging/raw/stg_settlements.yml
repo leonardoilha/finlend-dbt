@@ -4,7 +4,8 @@ models:
   - name: stg_settlements
     description: >
       Grão: um repasse (settlement_id). Deduplicado pela entrega mais recente de cada
-      settlement_id.
+      settlement_id, recalculado sobre todas as entregas. Base dos testes e da reconciliação;
+      o caminho incremental usa int_settlements.
     columns:
       - name: settlement_id
         description: "Chave do repasse."

@@ -30,15 +30,19 @@ flowchart TD
     FQ -->|"menos de 1h"| B
     FQ -->|"1h a 6h: aviso"| B
     FQ -->|"mais de 6h: erro"| A1["Para aqui e alerta:<br/>ingestor parado,<br/>não gasta o build"]
-    B["2. dbt build<br/>DAG inteiro menos time spine<br/>e testes full_scan"] --> INT["int_transactions<br/>incremental, UTC,<br/>marca d'água _ingested_at - 3h"]
-    INT --> FCT["fct_transactions<br/>MERGE só nas partições<br/>dos últimos 35 dias"]
-    B --> OUT["fct_settlements, histórico de status,<br/>dim_merchants, rpt_reference_dates"]
-    FCT --> T{"Testes error<br/>passaram?"}
-    OUT --> T
-    T -->|"sim"| OK(["Pronto: agente vê<br/>dados até HH:MM"])
-    T -->|"não"| A2["Alerta no canal de dados<br/>retry 2x"]
-    FCT -.->|"vendas com mais de 35 dias"| ADI["Ficam para o Diário<br/>no máximo 24h"]
+    B["2. dbt run<br/>DAG menos time spine e tag daily,<br/>sem testes"] --> INT["int_settlements, int_transactions<br/>e histórico: incrementais, UTC,<br/>marca d'água constante _ingested_at - 3h"]
+    INT --> FCT["fct_transactions, fct_settlements<br/>e histórico: MERGE só nas partições<br/>dos últimos 35 dias"]
+    B --> OUT["dim_merchants,<br/>rpt_reference_dates"]
+    FCT --> R{"Modelos<br/>rodaram?"}
+    OUT --> R
+    R -->|"sim"| OK(["Pronto: agente vê<br/>dados até HH:MM"])
+    R -->|"não"| A2["Alerta no canal de dados<br/>retry 2x"]
+    INT -.->|"vendas com mais de 35 dias"| ADI["Ficam para o Diário<br/>no máximo 24h"]
 ```
+
+**Por que sem testes:** os testes genéricos varrem a tabela inteira; a cada 15 min eram
+272 dos 655 GB de cada execução no BigQuery (ADR-06 D6.4). Rodam todos no Diário, junto com a
+reconciliação, que pega qualquer divergência do estado incremental.
 
 **Por que 35 dias:** o crédito repassa em D+30 e o vínculo com o repasse chega quando a venda
 tem 30 ou 31 dias. Com 30 dias, 403 repasses por lote esperariam o diário; com 35, nenhum.
@@ -49,11 +53,12 @@ tem 30 ou 31 dias. Com 30 dias, 403 repasses por lote esperariam o diário; com 
 flowchart TD
     S(["Agendador<br/>03:00 em Brasília"]) --> B["1. dbt build completo<br/>sem limite de partições<br/>lookback de 27h"]
     B --> AP["Aplica o que o 15 min adiou<br/>vendas com mais de 35 dias"]
+    B --> MS["merchant_summary<br/>(tag daily)"]
     B --> TT["Todos os testes,<br/>inclusive full_scan"]
     TT --> R{"Reconciliação<br/>estado salvo = recálculo da fonte?<br/>severidade error"}
     R -->|"sim"| OK(["Diário OK"])
     R -->|"não: job falha"| C["Job Correção<br/>disparado pelo erro do Diário"]
-    C --> FR["dbt build --full-refresh<br/>int_transactions+ e<br/>int_transaction_status_history+"]
+    C --> FR["dbt build --full-refresh<br/>int_settlements+ e<br/>int_transaction_status_history+"]
     FR --> R2{"Reconciliação<br/>de novo"}
     R2 -->|"zerou"| OK2(["Corrigido em até 24h"])
     R2 -->|"ainda diverge"| AL["Alerta: investigar<br/>a fonte ou o ingestor"]
@@ -83,8 +88,8 @@ depois.
 
 | Job | Quando | O que garante |
 |---|---|---|
-| 15 min | `*/15 * * * *` | Receita do dia atualizada; SLO: ≤ 15 min em 95% e defasagem raw → fato ≤ 15 min |
-| Diário 3h | `0 6 * * *` UTC | Mudanças em vendas com mais de 35 dias, todos os testes, reconciliação |
+| 15 min | `*/15 * * * *` | Receita do dia atualizada, sem testes; SLO: ≤ 15 min em 95% e defasagem raw → fato ≤ 15 min |
+| Diário 3h | `0 6 * * *` UTC | Mudanças em vendas com mais de 35 dias, merchant_summary, todos os testes, reconciliação |
 | Correção | fim do Diário com erro | Full refresh só da cadeia incremental, e só quando há divergência |
 | CI (Slim) | cada PR | Só os modelos alterados e o que depende deles |
 
@@ -104,7 +109,7 @@ Depois do primeiro `sync`, preencher `job_id_diario` em `vars_prod.yml` com o id
 
 | Na dbt Cloud | Local / CI |
 |---|---|
-| Job 15 min | `dbt build --exclude tag:legacy tag:full_scan metricflow_time_spine --vars '{limit_merge_days: 35}'` |
+| Job 15 min | `dbt run --exclude tag:legacy tag:daily metricflow_time_spine --vars '{limit_merge_days: 35}'` |
 | Diário + Correção | `dbt build` e `python scripts/reconciliar.py` |
 | Duração por execução (Admin API) | `python scripts/medir_slo.py --runs target/run_results.json --db finlend.duckdb` |
 

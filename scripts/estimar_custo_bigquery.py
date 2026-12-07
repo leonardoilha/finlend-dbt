@@ -69,7 +69,7 @@ def legado() -> list[tuple[str, float]]:
 
 
 def refatorado_como_esta() -> list[tuple[str, float]]:
-    """O código atual compilado para BigQuery: marcas d'água por subconsulta."""
+    """O código antes do ADR-06 D6.4, compilado para BigQuery: marcas d'água por subconsulta."""
     return [
         ("bronze -> int_transactions: eventos novos (filtro por subconsulta lê raw.transactions inteira)", gb(raw_tx, B_RAW_TX)),
         ("bronze -> int_transactions: repasses (dedup + ponte, raw.settlements inteira, 2 leituras)", 2 * gb(raw_set, B_RAW_SET)),
@@ -98,18 +98,22 @@ def testes_15min() -> float:
 
 
 def refatorado_ajustado() -> list[tuple[str, float]]:
-    """Proposta: marcas d'água constantes e janela de 35 dias também na prata."""
+    """Versão final (ADR-06 D6.4): marcas d'água constantes e janela de 35 dias também na prata."""
     janela_tx = TX_DIA * JANELA_DIAS
     janela_hist = janela_tx * INTERVALOS_POR_TX
+    janela_set = janela_tx * REPASSES_POR_TX
     return [
         ("bronze: eventos novos com marca d'água constante (poda: hoje + ontem), 2 modelos", 2 * gb(2 * TX_DIA * EVENTOS_POR_TX, B_RAW_TX)),
-        ("bronze: repasses novos (raw.settlements particionada por _ingested_at, hoje + ontem)", gb(2 * TX_DIA * REPASSES_POR_TX, B_RAW_SET)),
+        ("bronze: entregas novas de repasse (raw.settlements particionada por _ingested_at, hoje + ontem)", gb(2 * TX_DIA * REPASSES_POR_TX, B_RAW_SET)),
+        ("prata int_settlements particionada por settlement_date: estado salvo + MERGE na janela de 35 dias", 2 * gb(janela_set, B_RAW_SET)),
         ("prata int_transactions particionada por data da venda: estado salvo + MERGE na janela de 35 dias", 2 * gb(janela_tx, B_INT_TX)),
+        ("prata int_transactions: repasses da janela (36 dias de int_settlements, explodidos)", gb(janela_set * 36 / JANELA_DIAS, B_RAW_SET)),
         ("prata histórico: idem, 35 dias", 2 * gb(janela_hist, B_INT_HIST)),
         ("ouro fct_transactions: lê a int na janela + MERGE de 35 dias", gb(janela_tx, B_INT_TX) + gb(janela_tx, B_FCT_TX)),
         ("ouro histórico: lê a int na janela + MERGE de 35 dias", gb(janela_hist, B_INT_HIST) + gb(janela_hist, B_FCT_HIST)),
-        ("ouro fct_settlements incremental (35 dias); merchant_summary só no diário", gb(janela_tx * REPASSES_POR_TX, B_FCT_SET)),
-        ("testes genéricos fora do job de 15 min (rodam no diário)", 0.0),
+        ("ouro fct_settlements incremental: lê a int e faz MERGE na janela de 35 dias", gb(janela_set, B_RAW_SET) + gb(janela_set, B_FCT_SET)),
+        ("consultas das marcas d'água (uma coluna, só na janela), 7 consultas", 3 * gb(janela_tx, 8) + 2 * gb(janela_hist, 8) + 2 * gb(janela_set, 8)),
+        ("merchant_summary só no diário; testes genéricos fora do job de 15 min (rodam no diário)", 0.0),
     ]
 
 
@@ -151,17 +155,17 @@ def main() -> None:
     print(f"Cenário: {TX_DIA:,} transações/dia, {DIAS} dias -> raw.transactions {gb(raw_tx, B_RAW_TX):,.0f} GB, "
           f"int_transactions {gb(tx, B_INT_TX):,.0f} GB, fct_transactions {gb(tx, B_FCT_TX):,.0f} GB")
     leg = tabela("Legado (rebuild a cada 15 min)", legado(), EXECUCOES_DIA)
-    atual = tabela("Refatorado, como está (job de 15 min)", refatorado_como_esta(), EXECUCOES_DIA)
-    d_atual = tabela("Refatorado, como está (job diário)", diario(atual - testes_15min()), 1)
-    aj = tabela("Refatorado com ajustes propostos (job de 15 min)", refatorado_ajustado(), EXECUCOES_DIA)
-    d_aj = tabela("Refatorado com ajustes propostos (job diário: + testes genéricos)", diario(atual - testes_15min()) + [("testes genéricos (saíram do job de 15 min)", testes_15min())], 1)
+    atual = tabela("Refatorado sem os ajustes do ADR-06 D6.4 (job de 15 min)", refatorado_como_esta(), EXECUCOES_DIA)
+    d_atual = tabela("Refatorado sem os ajustes (job diário)", diario(atual - testes_15min()), 1)
+    aj = tabela("Refatorado, versão final (job de 15 min)", refatorado_ajustado(), EXECUCOES_DIA)
+    d_aj = tabela("Refatorado, versão final (job diário: + testes genéricos)", diario(atual - testes_15min()) + [("testes genéricos (saíram do job de 15 min)", testes_15min())], 1)
     fr = full_refresh_cadeia()
     print(f"\nFull refresh da cadeia quando a reconciliação acusa: {fr:,.0f} GB por vez "
           f"(US$ {fr * GB / TIB * US_POR_TIB:,.2f}); premissa de 2 por mês.")
     print("\n| Cenário | US$/mês |")
     print("|---|---|")
     print(f"| Legado | {custo_mes(leg * EXECUCOES_DIA):,.0f} |")
-    for nome, quinze, dia in (("Refatorado, como está", atual, d_atual), ("Refatorado com ajustes", aj, d_aj)):
+    for nome, quinze, dia in (("Refatorado sem os ajustes", atual, d_atual), ("Refatorado, versão final", aj, d_aj)):
         mes = custo_mes(quinze * EXECUCOES_DIA) + custo_mes(dia) + 2 * fr * GB / TIB * US_POR_TIB
         print(f"| {nome} (15 min + diário + 2 full refresh) | {mes:,.0f} |")
 
@@ -169,7 +173,7 @@ def main() -> None:
 def sensibilidade() -> None:
     """Quanto cada cenário cresce com o histórico (o motivo do 'triplicou' do CFO)."""
     global DIAS, tx, raw_tx, raw_set, hist
-    print("\n| Histórico | Legado US$/mês | Refatorado com ajustes US$/mês |")
+    print("\n| Histórico | Legado US$/mês | Refatorado US$/mês |")
     print("|---|---|---|")
     for d in (90, 180, 365, 730):
         DIAS = d

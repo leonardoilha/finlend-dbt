@@ -8,7 +8,8 @@ SQL compilado para o adaptador bigquery:
 Compila nos modos do incremental (primeira carga, execução incremental e execução de 15 min
 com limite de partições, ADR-04 D4.5), porque o Jinja gera SQLs diferentes em cada um.
 
-Sem credenciais: a conexão do dbt-bigquery é substituída por uma falsa. Por isso o script
+Sem credenciais: a conexão do dbt-bigquery é substituída por uma falsa. A consulta da marca
+d'água (macro incremental_watermark, ADR-06 D6.4) recebe um valor fixo. Por isso o script
 NÃO executa nada no BigQuery; tipos e funções só seriam conferidos de verdade executando.
 
 Uso (ambiente separado, para não misturar adaptadores):
@@ -77,7 +78,16 @@ def preparar_adaptador(modo: str) -> None:
             )
         return None
 
+    def executar(self, sql, auto_begin=False, fetch=False, limit=None):
+        # Só a marca d'água consulta o banco na compilação: devolve o formato do BigQuery.
+        from dbt.adapters.contracts.connection import AdapterResponse
+        from dbt_common.clients.agate_helper import table_from_data_flat
+
+        tabela = table_from_data_flat([{"watermark": "2026-11-20 08:49:23.371419+00"}], ["watermark"])
+        return AdapterResponse(_message="OK"), tabela
+
     BigQueryConnectionManager.open = classmethod(abrir)
+    BigQueryConnectionManager.execute = executar
     BigQueryAdapter.get_relation = get_relation
     BigQueryAdapter.list_relations_without_caching = lambda self, schema_relation: []
 
