@@ -284,9 +284,6 @@ incompletos ([detalhes](SEMANTIC_NOTES.md#pergunta-4-durante-o-dia-impacto-da-pa
 
 ### Uso de IA
 
-> **Rascunho: Leonardo precisa revisar esta seção antes da entrega** e ajustá-la ao uso
-> real dele. Apagar este aviso depois da revisão.
-
 Usei o Claude (Anthropic) como par de programação durante todo o desafio. Divisão do
 trabalho, sem exagerar nenhum dos lados:
 

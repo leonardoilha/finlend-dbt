@@ -48,8 +48,6 @@ testes, scripts e documentos e rodou as verificações) e o que o Leonardo fez (
 decisão pedindo os números, escolheu entre as alternativas e mudou o rumo em vários pontos), e
 lista as respostas da IA que estavam erradas e como apareceram.
 
-**Pendente:** a seção precisa da revisão final do Leonardo antes da entrega.
-
 ## Critério de sucesso
 
 Cada parte do enunciado tem resposta no README e um ADR com a regra de decisão; a CI passa.
