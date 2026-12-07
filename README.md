@@ -17,6 +17,7 @@ Cada decisão nos ADRs aponta o ADR de origem no laboratório.
 | 3. Camada semântica | [`semantic/`](semantic/), [`SEMANTIC_NOTES.md`](SEMANTIC_NOTES.md), [`resultados/`](resultados/) · [ADR-03](docs/adr/03-etapa-3-camada-semantica.md) |
 | 4. Incremental | [`int_transactions`](models/intermediate/int_transactions.sql), [`fct_transactions`](models/marts/fct_transactions.sql), [`scripts/provar_invariante.py`](scripts/provar_invariante.py) e a [seção abaixo](#parte-4--near-real-time) · [ADR-04](docs/adr/04-etapa-4-incremental-near-real-time.md) |
 | 5. Decisões | [seção abaixo](#parte-5--decisões) · [ADR-05](docs/adr/05-etapa-5-registro-de-decisoes.md) |
+| 6. Extra: custo | [seção abaixo](#parte-6-extra--custo-do-bigquery) · [ADR-06](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md) |
 
 ## Impacto e ROI
 
@@ -374,3 +375,38 @@ trabalho, sem exagerar nenhum dos lados:
    estimada do dia.
 7. **Observabilidade de custo:** labels por modelo no BigQuery e painel de bytes escaneados
    por execução.
+
+---
+
+## Parte 6 (extra) — Custo do BigQuery
+
+Escolhi o extra de custo. Olhando só o código legado, em ordem de impacto provável:
+
+1. **Rebuild completo do `revenue_report` a cada execução.** O custo é proporcional ao
+   histórico inteiro e cresce todo mês, mesmo com volume diário estável. Se passaram a rodar
+   com mais frequência para atender a "receita do dia", o custo multiplica pelo número de
+   execuções. É a explicação mais provável para triplicar em um trimestre.
+2. **Join `IN UNNEST` sem igualdade.** Sem chave de igualdade não há hash join: cada
+   transação é comparada com cada repasse (16 mil × 2,9 mil = 47 milhões de comparações já no
+   lote 1). Em on-demand os bytes são os mesmos, mas a query compete por slots; em
+   capacity/editions vira custo direto.
+3. **`stg_transactions` como view sem filtro e `SELECT *`.** Cada leitura relê o raw
+   inteiro, incluindo `metadata` (JSON, a coluna mais larga).
+4. **Sem clustering e com partição em data UTC.** Consultas por merchant leem todas as
+   partições do período.
+5. **Analistas consultando direto.** "Os números nunca batem" leva a consultas ad hoc sobre
+   o raw para conferir, que é a tabela mais cara.
+
+**Soluções implementadas:** fato incremental com marca d'água em `_ingested_at` e MERGE só
+nas transações afetadas (Parte 4); ponte `stg_settlement_transactions` com join por
+igualdade, e taxas lidas de `fct_settlements` sem join com transações; staging com colunas
+explícitas (o JSON vira 3 colunas tipadas); fato particionado por `created_date_brt` e
+clusterizado pelos filtros das perguntas da Parte 3; camada semântica como interface do
+agente, no lugar de SQL livre sobre o raw. **Falta:** os ajustes que fazem o incremental
+ler menos que o legado no BigQuery (marca d'água constante, prata particionada, testes genéricos
+no diário; conta em [`IMPACTO_E_ROI.md`](IMPACTO_E_ROI.md)), `require_partition_filter = true` no
+raw, cotas por usuário e labels de custo por modelo.
+
+A orquestração (o outro extra) ficou registrada como decisão no
+[ADR-06 D6.3](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md), porque o limite de 35 dias do
+MERGE e a reconciliação diária da Parte 4 dependem dela.
