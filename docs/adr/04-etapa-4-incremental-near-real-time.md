@@ -91,11 +91,11 @@ full refresh **só da cadeia afetada** e confere que zerou. Cadência diária.
 | Descartada | Por quê |
 |---|---|
 | Full refresh semanal às cegas (primeira versão, lab 0008) | Paga o rebuild sem erro e deixa o número errado até 7 dias |
-| Full refresh diário às cegas | ~US$ 30/mês no cenário (estimativa) e trava a execução de 15 min |
+| Full refresh diário às cegas | ~156 GB por dia só na cadeia de estado (estimativa) e trava a execução de 15 min durante o rebuild |
 | Lookback de 24h | Lê 8x mais a cada 15 min e ainda não cobre backfill de dias atrás |
 | Teste com severidade `error` na execução de 15 min | Pararia o pipeline; o certo é corrigir e alertar só se a correção falhar |
 
-Custo estimado da reconciliação: ~66 GB por execução, ~US$ 12/mês (estimativa). Prova:
+Custo estimado da reconciliação, sem medição: os 4 testes leem a fonte, a prata e o ouro inteiros, ~313 GB por dia, ~US$ 53/mês com 180 dias de histórico. O full refresh da cadeia, quando acusa, custa ~156 GB (~US$ 0,90) por vez ([`IMPACTO_E_ROI.md`](../../IMPACTO_E_ROI.md)). A primeira estimativa (~66 GB, ~US$ 12/mês) contava menos tabelas. Prova:
 `demonstrar_reconciliacao.py` injeta um estorno 5h antes da marca d'água, os testes acusam 1
 divergência cada, a correção leva a T000001 de `captured` a `refunded` e a reconciliação volta a 0.
 Origem: lab 0016, proposta do Leonardo (teste + full refresh condicional).
