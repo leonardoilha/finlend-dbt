@@ -18,7 +18,10 @@ Cada decisão nos ADRs aponta o ADR de origem no laboratório.
 | 4. Incremental | [`int_transactions`](models/intermediate/int_transactions.sql), [`fct_transactions`](models/marts/fct_transactions.sql), [`scripts/provar_invariante.py`](scripts/provar_invariante.py) e a [seção abaixo](#parte-4--near-real-time) · [ADR-04](docs/adr/04-etapa-4-incremental-near-real-time.md) |
 | 5. Decisões | [seção abaixo](#parte-5--decisões) · [ADR-05](docs/adr/05-etapa-5-registro-de-decisoes.md) |
 
-## O que muda nos números (lote 1)
+## Impacto e ROI
+
+Resumo; o detalhe, com a conta do custo e a ordem de importância, está em
+[`IMPACTO_E_ROI.md`](IMPACTO_E_ROI.md).
 
 | Indicador | Legado | Refatorado |
 |---|---|---|
@@ -26,6 +29,7 @@ Cada decisão nos ADRs aponta o ADR de origem no laboratório.
 | TPV líquido | R$ 612 mil ou R$ 530 mil, conforme a ordem física das linhas | R$ 571 mil, determinístico |
 | Chargebacks | 0 na execução padrão (M017 aparece com 0%) | 85 (M017 com 4,8%) |
 | Vendas no dia de Brasília | 1.460 de 6.973 (20,9%) caem no dia seguinte (corte em UTC) | todas no dia local |
+| Custo de BigQuery (estimativa, 1 milhão de transações/dia) | ~US$ 1.470/mês (rebuild a cada 15 min) | ~US$ 20 a 30/mês (incremental) |
 
 Além disso, o modelo expõe 115 vendas estornadas antes do repasse e repassadas mesmo assim
 (R$ 9.089,78), um sinal para o financeiro conciliar
