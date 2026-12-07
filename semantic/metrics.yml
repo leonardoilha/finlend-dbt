@@ -1,0 +1,145 @@
+version: 2
+
+metrics:
+  - name: captured_transactions
+    label: "Transações capturadas"
+    description: >
+      Quantidade de transações capturadas (vendas efetivadas, inclusive as depois
+      estornadas). É o "volume de transações" padrão. Tempo: data da transação (Brasília).
+    type: simple
+    type_params:
+      measure: captured_transactions
+
+  - name: captured_tpv_brl
+    label: "TPV capturado (R$)"
+    description: "Valor bruto das transações capturadas, em reais. 'Volume financeiro'."
+    type: simple
+    type_params:
+      measure: captured_tpv_brl
+
+  - name: net_tpv_brl
+    label: "TPV líquido (R$)"
+    description: >
+      Capturado menos estornos e chargebacks, pelo estado atual. Volume do merchant, NÃO é
+      receita da FinLend. Pode cair para dias passados quando chega um estorno.
+    type: simple
+    type_params:
+      measure: net_tpv_brl
+
+  - name: chargeback_rate
+    label: "Taxa de chargeback (padrão das bandeiras)"
+    description: >
+      REGRA OFICIAL (ADR-03 D3.3). Numerador: chargebacks registrados no período
+      (chargeback_at_brt), de vendas de qualquer data. Denominador: transações capturadas
+      no período (data da venda, Brasília). É como Visa e Mastercard medem o lojista, e a
+      multa recai sobre a credenciadora. Exclui teste, falhas e só autorizadas. Ratio de
+      somas, nunca média de taxas.
+      AGENTE: use esta métrica para "taxa de chargeback" e diga que é a regra das bandeiras.
+      Um merchant pode aparecer alto por chargebacks de vendas antigas; para "a qualidade das
+      vendas do período piorou?", use chargeback_rate_by_cohort e avise que coortes recentes
+      ainda vão subir.
+    type: ratio
+    type_params:
+      numerator: chargebacks_registered
+      denominator: captured_transactions
+
+  - name: chargeback_transactions_by_cohort
+    label: "Chargebacks (coorte)"
+    description: "Transações capturadas no período que hoje estão em chargeback (data da venda)."
+    type: simple
+    type_params:
+      measure: chargeback_transactions_by_cohort
+
+  - name: chargeback_rate_by_cohort
+    label: "Taxa de chargeback (coorte)"
+    description: >
+      Métrica secundária (ADR-03 D3.3). Numerador: transações capturadas no período cujo status
+      atual é chargeback. Denominador: transações capturadas no período. Período pela data
+      da transação (coorte, Brasília). Mede a qualidade das vendas do período. Coortes
+      recentes ficam subestimadas: chargebacks chegam semanas depois da venda.
+      AGENTE: não use como resposta padrão para "taxa de chargeback"; use chargeback_rate.
+    type: ratio
+    type_params:
+      numerator: chargeback_transactions_by_cohort
+      denominator: captured_transactions
+
+  - name: refunded_transactions
+    label: "Transações estornadas"
+    description: >
+      Quantidade de estornos pelo momento em que o estorno ocorreu (refunded_at_brt), não
+      pela data da venda. Use para "quantos estornos hoje".
+    type: simple
+    type_params:
+      measure: refunded_transactions_by_event
+
+  - name: chargebacks_registered
+    label: "Chargebacks registrados (evento)"
+    description: "Chargebacks pelo momento em que foram registrados (chargeback_at_brt)."
+    type: simple
+    type_params:
+      measure: chargeback_transactions_by_event
+
+  - name: unique_customers
+    label: "Clientes únicos"
+    description: >
+      Clientes distintos com ao menos uma transação capturada. Contagem distinta: o total
+      de um período NÃO é a soma dos merchants nem a soma dos meses.
+    type: simple
+    type_params:
+      measure: unique_paying_customers
+
+  - name: transaction_attempts
+    label: "Tentativas de transação"
+    description: "Todas as transações reais, inclusive falhas e só autorizadas."
+    type: simple
+    type_params:
+      measure: transaction_attempts
+
+  - name: fee_revenue_brl
+    label: "Receita de taxas (R$)"
+    description: >
+      Faturamento da FinLend: taxas retidas nos repasses, pela data do repasse
+      (settlement_date, Brasília). Inclui repasses agendados ainda não pagos (filtre
+      settlement__is_paid para só os pagos).
+    type: simple
+    type_params:
+      measure: fee_revenue_brl
+
+  - name: settled_net_brl
+    label: "Repassado aos merchants (R$)"
+    type: simple
+    type_params:
+      measure: settled_net_brl
+
+  - name: settlement_count
+    label: "Repasses"
+    type: simple
+    type_params:
+      measure: settlement_count
+
+  - name: fee_at_risk_brl
+    label: "Taxa em risco (R$, estimativa)"
+    description: >
+      Estimativa da parte da receita de taxas que pode ser devolvida se a FinLend devolver a
+      taxa quando a venda é estornada ou contestada. Parte da taxa do repasse proporcional ao
+      valor da venda, pela data do repasse (mesmo tempo de fee_revenue_brl). NÃO é receita e
+      não deve ser subtraída dela sem confirmação do financeiro (ADR-02 D2.4).
+    type: simple
+    type_params:
+      measure: fee_at_risk_brl
+
+  - name: reversed_before_settlement_transactions
+    label: "Repasses de venda já desfeita"
+    description: >
+      Vendas estornadas ou contestadas antes da data do repasse que foram repassadas mesmo
+      assim, pelo valor cheio. Quase só crédito (D+30). Sinal de conciliação (ADR-02 D2.4).
+    type: simple
+    type_params:
+      measure: reversed_before_settlement_transactions
+
+  - name: reversed_before_settlement_brl
+    label: "Valor repassado de venda já desfeita (R$)"
+    description: "Valor das vendas desfeitas antes do repasse e repassadas mesmo assim, pela data do repasse."
+    type: simple
+    type_params:
+      measure: reversed_before_settlement_brl
