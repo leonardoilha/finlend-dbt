@@ -1,0 +1,178 @@
+version: 2
+
+models:
+  - name: fct_transactions
+    description: >
+      Grão: uma linha por transação (transaction_id), no estado mais recente conhecido.
+      Exclui transações de teste. Inclui todas as transações reais, inclusive as que só
+      foram autorizadas ou falharam: filtre is_captured para "transações realizadas".
+      Fato principal da FinLend, incremental a cada 15 minutos (ver README, Parte 4).
+      Datas de negócio estão em America/Sao_Paulo (colunas *_brt). O UTC da fonte e o estado do
+      incremental ficam em int_transactions (ADR-02 D2.6).
+    config:
+      meta:
+        owner: analytics-engineering
+        grain: transaction_id
+        timezone: America/Sao_Paulo
+        primary_time_dimension: created_at_brt
+        refresh: "incremental a cada 15 min; defasagem típica 15-30 min (ver SEMANTIC_NOTES.md)"
+        llm_hint: >
+          Para volume/TPV use is_captured = true. Para estornos de um período use
+          refunded_at_brt (não created_at_brt). Nome do merchant vem de dim_merchants.
+    columns:
+      - name: transaction_id
+        description: "Chave primária. Identificador da transação."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: merchant_id
+        description: "Merchant dono da transação. Junte com dim_merchants para o nome."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_merchants')
+                field: merchant_id
+
+      - name: customer_id
+        description: "Cliente pagador. Para clientes únicos use COUNT DISTINCT; não é somável entre merchants."
+        config:
+          meta: {pii: true, llm_hint: "Contagem distinta não é aditiva: total do trimestre != soma por merchant."}
+        data_tests:
+          - not_null
+
+      - name: payment_method
+        description: "Meio de pagamento: pix, credit_card, debit_card, boleto (minúsculas)."
+        config:
+          meta: {llm_hint: "Pix = payment_method = 'pix'."}
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [pix, credit_card, debit_card, boleto]
+
+      - name: current_status
+        description: >
+          Status mais recente pela ordem dos eventos (updated_at), não pela ordem de chegada.
+          authorized = autorizada e ainda não capturada; captured = venda efetivada;
+          refunded = estornada; chargeback = contestada; failed = falhou.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [authorized, captured, refunded, chargeback, failed]
+
+      - name: is_captured
+        description: "Verdadeiro se a transação foi capturada em algum momento (inclui as depois estornadas/contestadas). Base de volume e do denominador da taxa de chargeback."
+        data_tests:
+          - not_null
+
+      - name: is_refunded
+        description: "Status atual é refunded (estorno integral)."
+
+      - name: is_chargeback
+        description: "Status atual é chargeback. Numerador da taxa de chargeback."
+
+      - name: amount_cents
+        description: "Valor original da transação em centavos (inteiro). Fonte da verdade monetária."
+        data_tests:
+          - not_null
+          - non_negative
+
+      - name: amount_brl
+        description: "amount_cents / 100 em DECIMAL(18,2). Use para exibir em reais."
+
+      - name: captured_amount_cents
+        description: "amount_cents se is_captured, senão 0. TPV bruto capturado."
+        data_tests:
+          - non_negative
+
+      - name: reversed_amount_cents
+        description: "amount_cents se estornada ou contestada, senão 0."
+
+      - name: net_amount_cents
+        description: "TPV líquido: amount_cents se o status atual é captured, senão 0. Não é receita da FinLend (receita = taxas, em fct_settlements)."
+        config:
+          meta: {llm_hint: "Não chame isto de receita/faturamento da FinLend. É volume líquido do merchant."}
+
+      - name: created_at_brt
+        description: "Criação da transação no horário de Brasília. Dimensão de tempo principal."
+
+      - name: created_date_brt
+        description: "Dia de negócio (Brasília) da criação. Partição no BigQuery."
+        data_tests:
+          - not_null
+
+      - name: authorized_at_brt
+        description: "Quando a transação foi autorizada, horário de Brasília."
+
+      - name: captured_at_brt
+        description: "Quando a transação foi capturada, horário de Brasília. Nulo se nunca capturada."
+        data_tests:
+          - not_before:
+              arguments:
+                other_column: authorized_at_brt
+
+      - name: failed_at_brt
+        description: "Quando a transação falhou, horário de Brasília."
+
+      - name: refunded_at_brt
+        description: "Quando o estorno aconteceu, horário de Brasília. Use para 'estornos de hoje'."
+        data_tests:
+          - not_before:
+              arguments:
+                other_column: captured_at_brt
+
+      - name: chargeback_at_brt
+        description: "Quando o chargeback foi registrado, horário de Brasília."
+        data_tests:
+          - not_before:
+              arguments:
+                other_column: captured_at_brt
+
+      - name: last_status_changed_at_brt
+        description: "Momento (Brasília) do evento que definiu o status atual."
+
+      - name: settlement_id
+        description: "Repasse que cobriu a transação (nulo se ainda não repassada)."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('fct_settlements')
+                field: settlement_id
+
+      - name: is_reversed_before_settlement
+        description: >
+          Verdadeiro quando a venda foi estornada ou contestada ANTES da data do repasse que a
+          cobriu, e foi repassada assim mesmo (pelo valor cheio). Quase só crédito, que repassa
+          em D+30. Sinal para o financeiro conciliar (ADR-02 D2.4).
+        config:
+          meta: {llm_hint: "Venda já desfeita que entrou no repasse. Para o valor, some amount_brl filtrando esta flag."}
+        data_tests:
+          - not_null
+
+      - name: is_reversed_after_settlement
+        description: "Verdadeiro quando o estorno ou chargeback aconteceu DEPOIS da data do repasse (taxa já retida)."
+        data_tests:
+          - not_null
+
+      - name: fee_at_risk_brl
+        description: >
+          ESTIMATIVA da taxa da FinLend sobre vendas desfeitas antes ou depois do repasse:
+          amount_cents x (taxa do repasse / bruto do repasse) / 100. Zero nos demais casos e
+          quando o estorno é no mesmo dia do repasse. Não é receita: é a parte da receita que
+          pode ser devolvida se a FinLend devolver a taxa no estorno (pergunta em aberto, ADR-02 D2.4).
+        config:
+          meta: {llm_hint: "Exposição, não receita. Receita é fee_revenue_brl (fct_settlements)."}
+        data_tests:
+          - not_null
+          - non_negative
+
+      - name: _last_ingested_at
+        description: "Maior _ingested_at (UTC) entre os eventos da transação. Controle do pipeline e marca d'água incremental."
+        data_tests:
+          - not_null
+
+      - name: _settlement_ingested_at
+        description: "_ingested_at (UTC) do repasse vinculado. Controle do pipeline e marca d'água incremental."
