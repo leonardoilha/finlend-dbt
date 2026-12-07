@@ -115,7 +115,9 @@ inseriria de novo as vendas antigas (erro pego ao escrever o cenário C da prova
 O crédito repassa em D+30 e o vínculo chega com 30 ou 31 dias. Os dias 32 a 35 são margem para dia
 útil (suposição). Custo: 5 partições a mais por MERGE. Descartados: 30 dias (tabela acima); sem limite
 (MERGE em partições antigas 96 vezes por dia); limitar a int (não é particionada). Origem: lab
-0018, depois de o Leonardo perguntar "por que não 30?".
+0018, depois de o Leonardo perguntar "por que não 30?". Revisto no
+[ADR-06 D6.4](06-etapa-6-extra-custo-e-orquestracao.md): a int passou a ser particionada e a mesma
+janela vale para a prata, o histórico e os repasses.
 
 ### D4.6 — Mesmo código para DuckDB e BigQuery
 

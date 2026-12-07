@@ -1,6 +1,16 @@
+{%- set window_start = merge_window_start() %}
+
 {{
     config(
-        partition_by=(
+        materialized='incremental'
+        , unique_key='settlement_id'
+        , incremental_strategy=('merge' if target.type == 'bigquery' else 'delete+insert')
+        , on_schema_change='fail'
+        , incremental_predicates=(
+            [dest_prefix() ~ 'settlement_date >= ' ~ window_start]
+            if window_start else none
+        )
+        , partition_by=(
             {'field': 'settlement_date', 'data_type': 'date', 'granularity': 'day'}
             if target.type == 'bigquery' else none
         )
@@ -8,10 +18,18 @@
     )
 }}
 
+{%- set watermark = incremental_watermark('_ingested_at', 'settlement_date >= ' ~ window_start if window_start else none) %}
+
 with
     settlements as (
         select *
         from {{ ref('int_settlements') }}
+        {%- if is_incremental() %}
+        where _ingested_at > {{ watermark }}
+        {%- if window_start %}
+            and settlement_date >= {{ window_start }}
+        {%- endif %}
+        {%- endif %}
     )
 
     , final as (

@@ -30,7 +30,15 @@ Resumo; o detalhe, com a conta do custo e a ordem de importância, está em
 | TPV líquido | R$ 612 mil ou R$ 530 mil, conforme a ordem física das linhas | R$ 571 mil, determinístico |
 | Chargebacks | 0 na execução padrão (M017 aparece com 0%) | 85 (M017 com 4,8%) |
 | Vendas no dia de Brasília | 1.460 de 6.973 (20,9%) caem no dia seguinte (corte em UTC) | todas no dia local |
-| Custo de BigQuery (estimativa sem medição, 1 milhão de transações/dia, 180 dias) | ~US$ 1.130/mês, dobrando a cada vez que o histórico dobra | ~US$ 10.900/mês como o código está; ~US$ 1.190/mês com os ajustes de custo, quase estável com o histórico (2 anos: ~US$ 1.790 contra ~US$ 4.590) |
+| Custo de BigQuery (estimativa sem medição, 1 milhão de transações/dia, 180 dias) | ~US$ 1.130/mês, dobrando a cada vez que o histórico dobra | ~US$ 1.300/mês, equivalente, com atualização a cada 15 min |
+| Custo com 2 anos de histórico (mesma estimativa) | ~US$ 4.590/mês | ~US$ 1.900/mês |
+
+**Economia de escala.** O job de 15 min do refatorado lê só a janela de 35 dias, então custa
+~US$ 1.100/mês com qualquer tamanho de histórico; só o job diário cresce. Cada mês a mais de
+histórico soma ~US$ 190/mês ao legado e ~US$ 33/mês ao refatorado. Com 6 meses o custo é
+equivalente; a partir de ~7 meses o refatorado fica mais barato, e a diferença aumenta todo mês
+([ADR-06 D6.4](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md)). O ganho principal continua
+sendo números corretos.
 
 Além disso, o modelo expõe 115 vendas estornadas antes do repasse e repassadas mesmo assim
 (R$ 9.089,78), um sinal para o financeiro conciliar
@@ -44,7 +52,7 @@ pip install -r requirements.txt
 export DBT_PROFILES_DIR=.
 
 python scripts/carregar_lote.py 1        # lote 1 no schema raw (finlend.duckdb)
-dbt build                                # 16 modelos + 132 testes, 2 avisos esperados
+dbt build                                # 17 modelos + 133 testes, 2 avisos esperados
 ./scripts/perguntas_semanticas.sh        # Parte 3: as 5 perguntas no MetricFlow -> resultados/
 python scripts/provar_invariante.py      # Parte 4: incremental == full refresh (sai 1 se diferente)
 python scripts/demonstrar_reconciliacao.py  # Parte 4: linha fora da janela é acusada e corrigida
@@ -220,18 +228,19 @@ começa no domingo; a macro usa `WEEK(MONDAY)`, senão a pergunta 3 mudaria de v
 transações por dia e 180 dias de histórico. A conta modelo a modelo está em
 [`IMPACTO_E_ROI.md`](IMPACTO_E_ROI.md) e em `scripts/estimar_custo_bigquery.py`.
 
-| Leitura numa execução de 15 min | Legado (rebuild) | Incremental como está | Incremental com ajustes |
+| Leitura numa execução de 15 min | Legado (rebuild) | Incremental sem os ajustes | Incremental, versão final |
 |---|---|---|---|
-| raw.transactions | inteira, 52 GB | inteira: a marca d'água por subconsulta não poda partição | hoje e ontem, ~1 GB |
-| intermediate (estado e MERGE) | não existe | tabelas inteiras, ~180 GB | janela de 35 dias, ~27 GB |
-| marts | reescrita inteira | MERGE do fato poda 35 dias; histórico e tabelas sem limite | janela de 35 dias, ~32 GB |
+| raw (transações e repasses) | inteiro, 58 GB | inteiro: a marca d'água por subconsulta não poda partição | hoje e ontem, ~1 GB |
+| intermediate (estado e MERGE) | não existe | tabelas inteiras, ~180 GB | janela de 35 dias, ~31 GB |
+| marts | reescrita inteira | MERGE do fato poda 35 dias; histórico e tabelas sem limite | janela de 35 dias, ~33 GB |
+| consultas das marcas d'água | não há | dentro das leituras acima | só na janela, ~2 GB |
 | testes genéricos | não há | ~272 GB | só no job diário |
-| **Total** | **69 GB** | **655 GB** | **61 GB** |
+| **Total** | **69 GB** | **655 GB** | **67 GB** |
 
-Do jeito que está, o incremental lê mais que o legado. Os ajustes ainda não implementados
-(marca d'água constante, prata particionada pela data da venda, testes genéricos só no diário)
-deixam o custo no nível do legado com 6 meses de histórico. A partir daí, o custo para de crescer
-junto com o histórico.
+A primeira versão incremental lia mais que o legado. A versão final passa a marca d'água como
+constante, particiona a prata com a janela de 35 dias e deixa os testes para o job diário
+([ADR-06 D6.4](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md)). A leitura do job de 15 min
+deixa de depender do tamanho do histórico.
 
 O ponto de cuidado é o MERGE no destino: um chargeback hoje numa venda de 3 meses atrás cai
 numa partição antiga. A execução de 15 min limita o MERGE às partições dos últimos 35 dias
@@ -346,24 +355,26 @@ trabalho, sem exagerar nenhum dos lados:
    cenário de produção na prova da invariante, que hoje cobre esse caso.
 8. **Job de 15 min sem o relógio.** A primeira seleção do job (`int_transactions+`) deixava
    `rpt_reference_dates` de fora: o "agora" do agente ficaria parado até a execução diária.
-   O job passou a rodar o DAG inteiro, menos o time spine e os testes `full_scan`.
+   O job passou a rodar o DAG inteiro, menos o time spine (depois, também sem testes e sem
+   `merchant_summary`, ADR-06 D6.4).
 9. **Leitura da int no BigQuery.** A primeira estimativa dizia que a int era lida só pelas
    transações afetadas; na verdade o fato filtra a int por `_ingested_at`, que não é coluna de
-   partição. Registrado como ponto de atenção no [ADR-06 D6.3](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md).
+   partição. Corrigido com a prata particionada ([ADR-06 D6.4](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md)).
 10. **Estimativa de custo do BigQuery.** A primeira conta (~US$ 20 a 30/mês depois do
     incremental) só contava a leitura do raw e supunha que a marca d'água por subconsulta podasse
     partições, o que o BigQuery não faz. Refeita modelo a modelo, com o MERGE no destino, a
-    intermediate e os testes: ~US$ 10.900/mês como o código está e ~US$ 1.190/mês com os ajustes
-    descritos em [`IMPACTO_E_ROI.md`](IMPACTO_E_ROI.md).
+    intermediate e os testes, deu ~US$ 10.900/mês para o código daquele momento. Os ajustes do
+    [ADR-06 D6.4](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md) levaram a ~US$ 1.300/mês
+    ([`IMPACTO_E_ROI.md`](IMPACTO_E_ROI.md)).
 
 ### O que faria com mais tempo (em ordem)
 
 1. **Alinhar definições com negócio e financeiro:** reconhecimento da receita de taxas e
    devolução em estorno, confirmação da régua de chargeback com Risco e o que é "volume". São as
    decisões que mais mudam número e hoje são suposições minhas.
-2. **Fazer os ajustes de custo do BigQuery** antes de produção: marca d'água constante, prata
-   particionada pela data da venda com a janela de 35 dias e testes genéricos só no job diário
-   ([`IMPACTO_E_ROI.md`](IMPACTO_E_ROI.md)). Sem eles, o incremental leria mais que o legado.
+2. **Medir o custo de verdade** no primeiro mês (`INFORMATION_SCHEMA.JOBS` com labels por
+   modelo) e confirmar com o time do ingestor que o raw é particionado por `_ingested_at`, a
+   premissa de que a marca d'água constante depende.
 3. **Colocar a orquestração em produção** na dbt Cloud: os jobs de 15 min, diário e de
    correção já estão desenhados como código em [`orchestration/`](orchestration/README.md)
    ([ADR-06 D6.3](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md)), com freshness como gate.
@@ -397,15 +408,15 @@ Escolhi o extra de custo. Olhando só o código legado, em ordem de impacto prov
 5. **Analistas consultando direto.** "Os números nunca batem" leva a consultas ad hoc sobre
    o raw para conferir, que é a tabela mais cara.
 
-**Soluções implementadas:** fato incremental com marca d'água em `_ingested_at` e MERGE só
-nas transações afetadas (Parte 4); ponte `stg_settlement_transactions` com join por
-igualdade, e taxas lidas de `fct_settlements` sem join com transações; staging com colunas
+**Soluções implementadas:** incrementais com marca d'água constante em `_ingested_at`, prata
+particionada e MERGE só na janela de 35 dias (Parte 4 e ADR-06 D6.4); testes no job diário, fora
+do job de 15 min; repasse ligado à transação por igualdade (lista de transações explodida), e taxas lidas de `fct_settlements` sem join com transações; staging com colunas
 explícitas (o JSON vira 3 colunas tipadas); fato particionado por `created_date_brt` e
 clusterizado pelos filtros das perguntas da Parte 3; camada semântica como interface do
-agente, no lugar de SQL livre sobre o raw. **Falta:** os ajustes que fazem o incremental
-ler menos que o legado no BigQuery (marca d'água constante, prata particionada, testes genéricos
-no diário; conta em [`IMPACTO_E_ROI.md`](IMPACTO_E_ROI.md)), `require_partition_filter = true` no
-raw, cotas por usuário e labels de custo por modelo.
+agente, no lugar de SQL livre sobre o raw. Estimativa: 655 → 67 GB por execução de 15 min, e
+~US$ 1.300/mês contra ~US$ 1.130 do legado com 6 meses de histórico, mas sem crescer com ele
+(conta em [`IMPACTO_E_ROI.md`](IMPACTO_E_ROI.md)). **Falta:** `require_partition_filter = true`
+no raw, cotas por usuário e labels de custo por modelo.
 
 A orquestração (o outro extra) ficou registrada como decisão no
 [ADR-06 D6.3](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md), porque o limite de 35 dias do

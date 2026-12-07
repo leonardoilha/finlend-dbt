@@ -1,5 +1,4 @@
-{%- set limit_days = var('limit_merge_days', none) %}
-{%- set merge_window_start = subtract_days(business_today(), limit_days) if limit_days else none %}
+{%- set window_start = merge_window_start() %}
 
 {{
     config(
@@ -8,8 +7,8 @@
         , incremental_strategy=('merge' if target.type == 'bigquery' else 'delete+insert')
         , on_schema_change='fail'
         , incremental_predicates=(
-            [('DBT_INTERNAL_DEST.' if target.type == 'bigquery' else '') ~ 'created_date_brt >= ' ~ merge_window_start]
-            if merge_window_start else none
+            [dest_prefix() ~ 'created_date_brt >= ' ~ window_start]
+            if window_start else none
         )
         , partition_by=(
             {'field': 'created_date_brt', 'data_type': 'date', 'granularity': 'day'}
@@ -22,30 +21,24 @@
     )
 }}
 
-{%- set lookback = var('incremental_lookback_hours') %}
 {%- set status_cols = ['authorized', 'captured', 'failed', 'refunded', 'chargeback'] %}
+{%- set watermark = incremental_watermark(
+    "greatest(_last_ingested_at, coalesce(_settlement_ingested_at, timestamp '1900-01-01'))"
+    , 'created_date_brt >= ' ~ window_start if window_start else none
+) %}
 
 with
-    watermarks as (
-        {%- if is_incremental() %}
-        select
-            {{ subtract_hours("coalesce(max(greatest(_last_ingested_at, coalesce(_settlement_ingested_at, timestamp '1900-01-01'))), timestamp '1900-01-01')", lookback) }} as watermark
-        from {{ this }}
-        {%- else %}
-        select timestamp '1900-01-01' as watermark
-        {%- endif %}
-    )
-
-    , transactions as (
+    transactions as (
         select *
         from {{ ref('int_transactions') }}
         {%- if is_incremental() %}
         where (
-            _last_ingested_at > (select watermark from watermarks)
-            or _settlement_ingested_at > (select watermark from watermarks)
+            _last_ingested_at > {{ watermark }}
+            or _settlement_ingested_at > {{ watermark }}
         )
-        {%- if merge_window_start %}
-            and {{ to_business_date('created_at_utc') }} >= {{ merge_window_start }}
+        {%- if window_start %}
+            and created_at_utc >= {{ merge_window_start_utc() }}
+            and {{ to_business_date('created_at_utc') }} >= {{ window_start }}
         {%- endif %}
         {%- endif %}
     )

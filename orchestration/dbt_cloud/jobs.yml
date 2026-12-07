@@ -14,6 +14,7 @@
 jobs:
 
   # A cada 15 min: o near real time. Barato e rápido; nada que varra tabela inteira.
+  # Sem testes neste job: a garantia vem do Diário (todos os testes e reconciliação).
   finlend_15min:
     account_id: "{{ account_id }}"
     project_id: "{{ project_id }}"
@@ -23,11 +24,11 @@ jobs:
       # Portão (raw.yml): 1h sem dados = aviso no relatório; 6h = erro, o job para aqui e
       # alerta, sem gastar o build.
       - "dbt source freshness --select source:raw.transactions"
-      # Todo o DAG menos o time spine (estático) e os testes que varrem tabela inteira. Inclui
-      # rpt_reference_dates (o "agora" do agente), o histórico de status e dim_merchants
-      # (merchant novo precisa existir antes do teste de relacionamento do fato).
-      # MERGE do fato limitado aos últimos 35 dias de created_date_brt (ADR-06 D6.3).
-      - "dbt build --exclude tag:full_scan tag:legacy metricflow_time_spine --vars '{limit_merge_days: 35}'"
+      # dbt run, sem testes: os testes genéricos varrem a tabela inteira e eram 272 dos 655 GB
+      # de cada execução (ADR-06 D6.4); rodam no Diário. Fora também o time spine (estático)
+      # e merchant_summary (tag daily, relê os fatos inteiros). Marcas d'água constantes e
+      # MERGE limitado aos últimos 35 dias nas tabelas particionadas (ADR-04 D4.5).
+      - "dbt run --exclude tag:legacy tag:daily metricflow_time_spine --vars '{limit_merge_days: 35}'"
     schedule:
       cron: "*/15 * * * *"
     triggers:
@@ -43,7 +44,8 @@ jobs:
     run_generate_sources: false
     state: 1
 
-  # Diário às 3h (Brasília): sem limite de partições, todos os testes e reconciliação.
+  # Diário às 3h (Brasília): sem limite de partições, todos os testes, reconciliação e
+  # merchant_summary.
   finlend_diario:
     account_id: "{{ account_id }}"
     project_id: "{{ project_id }}"
@@ -75,7 +77,7 @@ jobs:
     environment_id: "{{ environment_id }}"
     name: "FinLend - Correção (full refresh da cadeia)"
     execute_steps:
-      - "dbt build --full-refresh --select int_transactions+ int_transaction_status_history+ --exclude tag:legacy"
+      - "dbt build --full-refresh --select int_settlements+ int_transaction_status_history+ --exclude tag:legacy"
       # Se ainda divergir depois do full refresh, este passo falha e o alerta vai para o canal.
       - "dbt test --select tag:reconciliation --vars '{reconciliation_severity: error}'"
     triggers:

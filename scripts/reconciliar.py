@@ -3,7 +3,7 @@
 1. Roda só os testes com a tag `reconciliation` (recálculo completo a partir da fonte,
    comparado com o estado salvo pelos modelos incrementais).
 2. Se algum teste devolver linhas, faz o full refresh SÓ da cadeia afetada:
-       reconcile_int_transactions_with_source   -> int_transactions+
+       reconcile_int_transactions_with_source   -> int_settlements+ (inclui int_transactions+)
        reconcile_status_history_with_source     -> int_transaction_status_history+
        reconcile_fct_transactions_with_int      -> fct_transactions+
        reconcile_fct_status_history_with_int    -> fct_transaction_status_history+
@@ -33,7 +33,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 # Teste de reconciliação -> seleção do full refresh que corrige o que ele pega.
 CORRECOES = {
-    "reconcile_int_transactions_with_source": "int_transactions+",
+    "reconcile_int_transactions_with_source": "int_settlements+",
     "reconcile_status_history_with_source": "int_transaction_status_history+",
     "reconcile_fct_transactions_with_int": "fct_transactions+",
     "reconcile_fct_status_history_with_int": "fct_transaction_status_history+",
@@ -71,8 +71,8 @@ def main() -> None:
     print("1) Reconciliação")
     antes = testar()
     afetados = sorted({CORRECOES[t] for t, n in antes.items() if n > 0 and t in CORRECOES})
-    # int_transactions+ já inclui fct_transactions+.
-    if "int_transactions+" in afetados and "fct_transactions+" in afetados:
+    # int_settlements+ já inclui int_transactions+ e fct_transactions+.
+    if "int_settlements+" in afetados and "fct_transactions+" in afetados:
         afetados.remove("fct_transactions+")
 
     if not afetados:

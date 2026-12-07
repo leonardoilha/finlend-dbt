@@ -1,9 +1,15 @@
+{%- set window_start_utc = merge_window_start_utc() %}
+
 {{
     config(
         materialized='incremental'
         , unique_key=['transaction_id', 'status', 'valid_from_utc']
         , incremental_strategy=('merge' if target.type == 'bigquery' else 'delete+insert')
         , on_schema_change='fail'
+        , incremental_predicates=(
+            [dest_prefix(composite_key=true) ~ 'valid_from_utc >= ' ~ window_start_utc]
+            if window_start_utc else none
+        )
         , partition_by=(
             {'field': 'valid_from_utc', 'data_type': 'timestamp', 'granularity': 'day'}
             if target.type == 'bigquery' else none
@@ -12,23 +18,19 @@
     )
 }}
 
-{%- set lookback = var('incremental_lookback_hours') %}
+{%- set watermark = incremental_watermark('_last_ingested_at', 'valid_from_utc >= ' ~ window_start_utc if window_start_utc else none) %}
 
 with
-    watermarks as (
-        {%- if is_incremental() %}
-        select
-            {{ subtract_hours("coalesce(max(_last_ingested_at), timestamp '1900-01-01')", lookback) }} as event_watermark
-        from {{ this }}
-        {%- else %}
-        select timestamp '1900-01-01' as event_watermark
-        {%- endif %}
-    )
-
-    , status_events as (
+    status_events as (
         select *
         from {{ ref('stg_transactions__status_events') }}
         where not is_test
+        {%- if is_incremental() %}
+            and _ingested_at > {{ watermark }}
+        {%- if window_start_utc %}
+            and created_at_utc >= {{ window_start_utc }}
+        {%- endif %}
+        {%- endif %}
     )
 
     , new_events as (
@@ -41,7 +43,6 @@ with
             , _ingested_at as _first_ingested_at
             , _ingested_at as _last_ingested_at
         from status_events
-        where _ingested_at > (select event_watermark from watermarks)
     )
 
     {%- if is_incremental() %}
@@ -62,6 +63,9 @@ with
             , _last_ingested_at
         from {{ this }}
         where transaction_id in (select transaction_id from affected_transactions)
+        {%- if window_start_utc %}
+            and valid_from_utc >= {{ window_start_utc }}
+        {%- endif %}
     )
     {%- endif %}
 

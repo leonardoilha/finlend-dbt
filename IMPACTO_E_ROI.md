@@ -53,7 +53,7 @@ cerca de 30%.
 | `revenue_report`: raw.settlements inteira (join `IN UNNEST`) | 5,7 |
 | `merchant_summary`: lê `revenue_report` inteiro | 11,3 |
 
-### Refatorado, como o código está hoje: 655 GB por execução, ~US$ 10.900/mês
+### Primeira versão incremental, sem os ajustes: 655 GB por execução, ~US$ 10.900/mês
 
 O caminho de cada execução de 15 min, camada a camada:
 
@@ -77,43 +77,53 @@ uma execução sem limite, os 4 testes de reconciliação (313 GB) e 2 testes `f
 refresh da cadeia custa ~US$ 0,90 por vez; com 2 por mês, o total é **~US$ 10.870/mês, cerca
 de 10 vezes o legado.**
 
-### Refatorado com os ajustes propostos: 61 GB por execução, ~US$ 1.190/mês
+### Refatorado, versão final: 67 GB por execução, ~US$ 1.300/mês
 
-Os ajustes ainda não estão no código:
-1. Marca d'água calculada antes da consulta (`run_query`) e passada como constante, para podar
-   as partições do raw (hoje e ontem).
-2. `int_transactions` e o histórico particionados pela data da venda, com a mesma janela de 35
-   dias do fato na leitura do estado e no MERGE.
-3. `fct_settlements` incremental e `merchant_summary` só no job diário.
-4. Testes genéricos só no job diário.
+Os ajustes que estão no código ([ADR-06 D6.4](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md)):
+1. Marca d'água lida antes da consulta (`run_query`) e passada como constante, para podar as
+   partições do raw (hoje e ontem).
+2. `int_transactions` particionada pela data da venda, o histórico por `valid_from_utc` e
+   `int_settlements` por `settlement_date`, com a janela de 35 dias do fato na leitura do estado e
+   no MERGE.
+3. Repasses deduplicados no estado incremental (`int_settlements`), lendo só as entregas novas.
+4. `fct_settlements` incremental e `merchant_summary` só no job diário.
+5. Job de 15 min com `dbt run`: todos os testes vão para o job diário.
 
 | Camada | Passo | GB por execução |
 |---|---|---|
 | bronze | eventos novos de hoje e ontem, nos 2 modelos | 1,2 |
-| bronze | repasses novos | 0,1 |
+| bronze | entregas novas de repasse | 0,1 |
+| prata | `int_settlements`: estado salvo e MERGE na janela de 35 dias | 2,2 |
 | prata | `int_transactions`: estado salvo e MERGE na janela de 35 dias | 13,0 |
-| prata | histórico: idem | 14,4 |
+| prata | `int_transactions`: repasses da janela (36 dias) | 1,1 |
+| prata | histórico: estado salvo e MERGE na janela | 14,4 |
 | ouro | `fct_transactions`: leitura da int e MERGE na janela | 15,5 |
 | ouro | histórico: idem | 14,9 |
-| ouro | `fct_settlements` incremental | 1,7 |
+| ouro | `fct_settlements` incremental | 2,8 |
+| todas | consultas das 7 marcas d'água, só na janela | 2,2 |
 
-Somando, o job de 15 min dá ~US$ 990/mês, o diário ~US$ 200/mês (agora com os testes genéricos)
-e os full refresh ~US$ 2.
+Somando, o job de 15 min dá ~US$ 1.100/mês, o diário ~US$ 200/mês (com todos os testes) e os
+full refresh ~US$ 2. A conta do diário é conservadora: supõe a leitura completa da primeira
+versão.
 
-### O que muda com o histórico
+### Economia de escala: o que muda com o histórico
 
-| Histórico | Legado | Refatorado com ajustes |
-|---|---|---|
-| 90 dias | ~US$ 570/mês | ~US$ 1.090/mês |
-| 180 dias | ~US$ 1.130/mês | ~US$ 1.190/mês |
-| 365 dias | ~US$ 2.300/mês | ~US$ 1.390/mês |
-| 730 dias | ~US$ 4.590/mês | ~US$ 1.790/mês |
+| Histórico | Legado | Refatorado | Diferença |
+|---|---|---|---|
+| 90 dias | ~US$ 570/mês | ~US$ 1.200/mês | +US$ 630 |
+| 180 dias | ~US$ 1.130/mês | ~US$ 1.300/mês | +US$ 170 |
+| 365 dias | ~US$ 2.300/mês | ~US$ 1.500/mês | −US$ 800 |
+| 730 dias | ~US$ 4.590/mês | ~US$ 1.900/mês | −US$ 2.690 |
 
-**Leitura honesta.** Com 6 meses de histórico, o refatorado com ajustes custa o mesmo que o
-legado. O ganho é que ele não cresce com o histórico: o legado dobra a cada vez que o histórico
-dobra, e é essa a explicação mais provável para a conta ter triplicado. Com 2 anos, a economia
-estimada é de ~US$ 2.800/mês. Do jeito que está, porém, o código custaria cerca de 10 vezes o
-legado, e os ajustes são pré-requisito para ir a produção.
+O job de 15 min, que roda 96 vezes por dia, lê só a janela de 35 dias: custa ~US$ 1.100/mês com
+qualquer tamanho de histórico. Só o job diário cresce. Cada mês a mais de histórico soma
+~US$ 190/mês ao legado e ~US$ 33/mês ao refatorado.
+
+**Leitura honesta.** Com 6 meses de histórico, o custo é equivalente ao do legado, e com menos
+de ~7 meses o refatorado custa um pouco mais. O ponto é a curva: o legado dobra a cada vez que
+o histórico dobra, e é essa a explicação mais provável para a conta ter triplicado. O
+refatorado quase não cresce. O ganho principal continua sendo números corretos e atualização
+a cada 15 min com testes; o custo deixa de ser um problema que piora todo mês.
 
 Uma versão anterior deste documento estimava ~US$ 20 a 30/mês. Aquela conta só considerava a
 leitura do raw e supunha poda de partição com a marca d'água por subconsulta, que o BigQuery
@@ -126,14 +136,14 @@ não faz.
   ([ADR-06 D6.3](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md)).
 - Uma transação que escapa da janela incremental é acusada e corrigida em até 24h pela
   reconciliação diária.
-- 132 testes sobre 16 modelos, prova da invariante (incremental = full refresh) na CI e SQL
+- 133 testes sobre 17 modelos (todos no job diário), prova da invariante (incremental = full refresh) na CI e SQL
   validado para BigQuery sem conexão.
 
 ## Ordem de importância
 
 1. Receita de taxas correta (era quase o triplo).
 2. Números estáveis entre execuções.
-3. Custo de BigQuery que não cresce com o histórico (depois dos ajustes).
+3. Custo de BigQuery que quase não cresce com o histórico (economia de escala).
 4. Chargeback visível por lojista.
 5. Vendas no dia certo (fuso de Brasília).
 6. Conciliação dos R$ 9 mil repassados de vendas já desfeitas.

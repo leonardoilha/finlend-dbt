@@ -5,6 +5,8 @@ models:
     description: >
       Grão: um merchant. Resumo de toda a história (sem filtro de período). Substitui o
       merchant_summary legado com taxas sem fan-out e taxa de chargeback correta.
+      Atualizado uma vez por dia, no job diário (tag daily): relê os fatos inteiros e
+      ninguém precisa dele a cada 15 min (ADR-06 D6.4).
     columns:
       - name: merchant_id
         description: "Chave primária do merchant."
