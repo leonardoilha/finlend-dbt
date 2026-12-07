@@ -48,10 +48,6 @@ testes, scripts e documentos e rodou as verificações) e o que o Leonardo fez (
 decisão pedindo os números, escolheu entre as alternativas e mudou o rumo em vários pontos), e
 lista as respostas da IA que estavam erradas e como apareceram.
 
-| Descartada | Por quê |
-|---|---|
-| Apresentar a IA só como orquestradora, sem dizer que escreveu o código | Não é o que aconteceu, e o enunciado avisa que "copiar e colar sem revisar será perceptível". A divisão real é mais forte: mostra o critério de quem decidiu |
-
 **Pendente:** a seção precisa da revisão final do Leonardo antes da entrega.
 
 ## Critério de sucesso
