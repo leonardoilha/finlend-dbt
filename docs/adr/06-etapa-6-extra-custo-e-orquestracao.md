@@ -42,8 +42,21 @@ particionado por `created_date_brt` e clusterizado pelos filtros da Parte 3; cam
 lugar de SQL livre. **Falta:** `require_partition_filter` no raw, cotas por usuário e labels de
 custo por modelo.
 
-Estimativa (1 milhão de transações por dia, 6 meses): a leitura do raw numa execução de 15 min
-cai de ~90 GB (histórico inteiro) para ≤ 1 GB (partição de hoje e de ontem pela margem).
+Estimativa sem medição, com 1 milhão de transações por dia e 180 dias
+([`IMPACTO_E_ROI.md`](../../IMPACTO_E_ROI.md), `scripts/estimar_custo_bigquery.py`):
+
+| | GB por execução de 15 min | US$/mês (com o job diário) |
+|---|---|---|
+| Legado | 69 | ~1.130, dobrando a cada vez que o histórico dobra |
+| Refatorado como está | 655 | ~10.870 |
+| Refatorado com os ajustes abaixo | 61 | ~1.190, quase estável (2 anos: ~1.790 contra ~4.590 do legado) |
+
+**Ajustes necessários antes de produção** (não implementados): marca d'água passada como
+constante (`run_query`), porque filtro por subconsulta não poda partição no BigQuery; prata
+particionada pela data da venda, com a janela de 35 dias na leitura do estado e no MERGE;
+`fct_settlements` incremental e `merchant_summary` no diário; testes genéricos fora do job de
+15 min (eram 272 dos 655 GB). A primeira estimativa (raw de ~90 GB para ≤ 1 GB, total de US$ 20
+a 30/mês) contava só a leitura do raw e supunha uma poda que não acontece.
 
 ### D6.3 — Orquestração: dbt Cloud, três jobs e SLO em duas partes
 
@@ -55,17 +68,17 @@ severidade `error`) e job de correção disparado quando o diário falha (full r
 SLO: execução de 15 min e defasagem raw → fato ≤ 15 min em 95% (dono: analytics engineering);
 ponta a ponta ≤ 45 min em 95% (hoje 40,5 min, compartilhado com o ingestor).
 
-| Cadência | Execuções/dia | p95 evento → agente | Custo estimado |
+| Cadência | Execuções/dia | p95 evento → agente | Custo do job frequente, com os ajustes (estimativa) |
 |---|---|---|---|
-| **15 min** | 96 | 40,5 min | ~US$ 6/mês |
-| 10 min | 144 | 36,6 min | ~US$ 9/mês |
-| 5 min | 288 | 33,1 min | ~US$ 17/mês |
+| **15 min** | 96 | 40,5 min | ~US$ 990/mês |
+| 10 min | 144 | 36,6 min | ~US$ 1.490/mês |
+| 5 min | 288 | 33,1 min | ~US$ 2.980/mês |
 
 | Descartada | Por quê |
 |---|---|
 | Três cadências com full refresh semanal (lab 0008) | Escrito antes da reconciliação diária e da intermediate; deixava o relógio fora do job de 15 min |
 | Airflow (Cosmos) | Mais infraestrutura; seria a escolha se o ingestor já fosse orquestrado lá |
-| Cadência de 10 ou 5 min | −3,9 min de p95 por +50% de execuções; o atraso dominante é o do ingestor (p95 29 min) |
+| Cadência de 10 ou 5 min | −3,9 min de p95 por +50% de execuções (~US$ 500/mês a mais); o atraso dominante é o do ingestor (p95 29 min) |
 | SLO único de 30 min ponta a ponta | Nasceria violado e sem dono |
 | Streaming | Latência de segundos que ninguém pediu |
 

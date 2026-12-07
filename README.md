@@ -402,7 +402,9 @@ nas transações afetadas (Parte 4); ponte `stg_settlement_transactions` com joi
 igualdade, e taxas lidas de `fct_settlements` sem join com transações; staging com colunas
 explícitas (o JSON vira 3 colunas tipadas); fato particionado por `created_date_brt` e
 clusterizado pelos filtros das perguntas da Parte 3; camada semântica como interface do
-agente, no lugar de SQL livre sobre o raw. **Falta:** `require_partition_filter = true` no
+agente, no lugar de SQL livre sobre o raw. **Falta:** os ajustes que fazem o incremental
+ler menos que o legado no BigQuery (marca d'água constante, prata particionada, testes genéricos
+no diário; conta em [`IMPACTO_E_ROI.md`](IMPACTO_E_ROI.md)), `require_partition_filter = true` no
 raw, cotas por usuário e labels de custo por modelo.
 
 A orquestração (o outro extra) ficou registrada como decisão no
