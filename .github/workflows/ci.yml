@@ -1,4 +1,4 @@
-# CI do projeto: dbt build sobre o lote 1 + checagem das camadas (docs/adr/05-etapa-5-registro-de-decisoes.md).
+# CI do projeto: dbt build sobre o lote 1 + prova da invariante incremental (docs/adr/05-etapa-5-registro-de-decisoes.md).
 # Roda inteiro em DuckDB, sem segredos nem conta em nuvem.
 name: ci
 
@@ -35,3 +35,9 @@ jobs:
 
       - name: Arquitetura medalhão (docs/adr/02-etapa-2-refatoracao.md)
         run: python scripts/checar_camadas.py
+
+      - name: Prova da invariante (incremental == full refresh)
+        run: python scripts/provar_invariante.py
+
+      - name: Reconciliação acusa e corrige linha perdida (docs/adr/04-etapa-4-incremental-near-real-time.md)
+        run: python scripts/demonstrar_reconciliacao.py
