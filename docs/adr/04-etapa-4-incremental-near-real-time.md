@@ -31,6 +31,35 @@ O que o lote 2 traz e como cada caso entra:
 | Repasse que chegou antes da transação (lote 1) | 17 | busca na ponte inteira quando a transação chega |
 | Nome de merchant alterado | 3 merchants | nome só em `dim_merchants` (table) |
 
+## Mapa de decisões
+
+```mermaid
+flowchart TD
+    E{"Estratégia"} -->|"append + dedup na leitura"| X1["dedup em toda consulta"]
+    E -->|"insert_overwrite<br/>por partição"| X2["status antigo reescreve<br/>partição inteira"]
+    E -->|"microbatch por event_time"| X3["volta o problema<br/>das linhas atrasadas"]
+    E -->|"merge por transaction_id,<br/>dobra idempotente"| OK1["D4.1"]
+    W{"Janela de<br/>reprocessamento"} -->|"N dias de created_at"| X4["3 dias perdem 43 transações;<br/>7 dias perdem 12"]
+    W -->|"_ingested_at - 3h"| OK2["D4.2"]
+    OK1 --> P{"Como provar?"}
+    P -->|"teste dbt único"| X5["vê só um banco"]
+    P -->|"script com dois bancos<br/>e EXCEPT ALL"| OK3["D4.3"]
+    OK2 --> R{"E a linha que chega<br/>antes da margem?"}
+    R -->|"full refresh semanal às cegas"| X6["caro e até 7 dias errado"]
+    R -->|"reconciliação diária +<br/>full refresh só se divergir"| OK4["D4.4"]
+    OK1 --> L{"Limite do MERGE<br/>na execução de 15 min"}
+    L -->|"30 dias"| X7["403 repasses de crédito<br/>esperam o diário"]
+    L -->|"35 dias"| OK5["D4.5: 0 repasses adiados"]
+    B{"DuckDB e BigQuery"} -->|"só DuckDB + README"| X8["semana de domingo mudaria<br/>a pergunta 3 sem erro"]
+    B -->|"mesmo código, macros<br/>com dispatch, validado na CI"| OK6["D4.6"]
+    class OK1,OK2,OK3,OK4,OK5,OK6 escolhida
+    class X1,X2,X3,X4,X5,X6,X7,X8 descartada
+    classDef escolhida fill:#d4edda,stroke:#2e7d32,color:#1b5e20
+    classDef descartada fill:#fde2e1,stroke:#c62828,color:#b71c1c
+```
+
+Verde: escolha (com a decisão deste ADR). Vermelho: alternativa descartada, com o número que a descartou.
+
 ## Decisões
 
 ### D4.1 — Estratégia: merge por `transaction_id` com dobra idempotente

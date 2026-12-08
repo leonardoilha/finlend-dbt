@@ -22,6 +22,27 @@ Os parquets foram perfilados antes de abrir o SQL, o legado foi adaptado ao Duck
 (`models/legacy/`, desligado por padrão) e cada problema ganhou um número. Resultado: 12
 problemas, 2 críticos, 4 altos, 4 médios e 2 baixos.
 
+## Mapa de decisões
+
+```mermaid
+flowchart TD
+    I{"Por onde começar?"} -->|"ler o legado e corrigir<br/>o que parece errado"| X1["armadilhas dos dados<br/>ficam invisíveis"]
+    I -->|"perfilar os parquets"| OK1["D1.1: 156 reentregas,<br/>212 fora de ordem,<br/>17 repasses antes da venda"]
+    M{"Como provar<br/>cada problema?"} -->|"opinião lendo o SQL"| X2["não convence"]
+    M -->|"rodar o legado e medir"| OK2["D1.2: R$ 612 mil ou<br/>R$ 530 mil no mesmo dado"]
+    A{"Muda um número<br/>publicado?"} -->|"sim, em silêncio,<br/>e outros dependem dele"| OK3["D1.3: top 3 = grão/status,<br/>fan-out de taxa, fuso"]
+    A -->|"sim, no mesmo fato"| OK4["corrigido junto:<br/>receita, chargeback"]
+    A -->|"não: custo"| OK5["resolvido pela<br/>Parte 4 e extra"]
+    D{"amount_cents / 100<br/>é divisão inteira?"} -->|"sim, crítico"| X3["falso: / devolve FLOAT64"]
+    D -->|"não: dinheiro em float"| OK6["D1.4: baixa gravidade"]
+    class OK1,OK2,OK3,OK4,OK5,OK6 escolhida
+    class X1,X2,X3 descartada
+    classDef escolhida fill:#d4edda,stroke:#2e7d32,color:#1b5e20
+    classDef descartada fill:#fde2e1,stroke:#c62828,color:#b71c1c
+```
+
+Verde: escolha (com a decisão deste ADR). Vermelho: alternativa descartada, com o número que a descartou.
+
 ## Decisões
 
 ### D1.1 — Começar pelos dados, não pelo código

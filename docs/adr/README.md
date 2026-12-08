@@ -13,6 +13,19 @@ o critério de sucesso verificado e as suposições que ainda dependem do negóc
 | [ADR-05](05-etapa-5-registro-de-decisoes.md) | 5. Documento de decisões | README curto com a resposta de cada parte; justificativa versionada aqui; garantias reexecutadas na CI |
 | [ADR-06](06-etapa-6-extra-custo-e-orquestracao.md) | 6. Extra | Custo, porque sai direto da leitura do legado e já é resolvido pelas Partes 2 e 4; a orquestração entra só no que a Parte 4 depende |
 
+Cada ADR abre a seção de decisões com um **mapa de decisões**: as perguntas da etapa, as
+alternativas descartadas (em vermelho, com o número que as descartou) e a escolha (em verde).
+
+```mermaid
+flowchart LR
+    P1["1. Diagnóstico<br/>medido no lote 1"] --> P2["2. Refatorar<br/>top 3 problemas"]
+    P2 --> P3["3. Camada semântica<br/>para o agente"]
+    P2 --> P4["4. Incremental<br/>15 min"]
+    P4 --> P3
+    P3 --> P5["5. Decisões<br/>README + ADRs"]
+    P4 --> P6["6. Extra: custo<br/>e orquestração"]
+```
+
 ## Origem das decisões
 
 As decisões foram construídas e discutidas uma a uma num repositório de laboratório,

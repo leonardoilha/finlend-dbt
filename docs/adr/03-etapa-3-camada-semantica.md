@@ -31,6 +31,29 @@ dimensão, então não há como gerar fan-out. Todas as dimensões de tempo em B
 | 4. Estornos hoje até agora | 3 (provisório; vai a 5 depois do lote 2) |
 | 5. Clientes únicos no trimestre | 1.483; de 75 a 116 por merchant (não somar) |
 
+## Mapa de decisões
+
+```mermaid
+flowchart TD
+    F{"Ferramenta"} -->|"Cube"| X1["precisa de servidor;<br/>reprodução mais difícil"]
+    F -->|"MetricFlow no projeto dbt"| OK1["D3.1"]
+    V{"O que é volume?"} -->|"só as hoje captured"| X2["some venda estornada"]
+    V -->|"capturadas alguma vez"| OK2["D3.2"]
+    C{"Taxa de chargeback:<br/>qual período?"} -->|"só coorte"| X3["subestima o período corrente<br/>(2 contra 6 merchants acima de 2%)"]
+    C -->|"as duas, agente pergunta"| X4["não decide;<br/>resposta longa a cada consulta"]
+    C -->|"evento oficial,<br/>coorte secundária"| OK3["D3.3"]
+    N{"O que é hoje?"} -->|"current_date"| X5["não reproduzível,<br/>contradiz o enunciado"]
+    N -->|"max(_ingested_at) em Brasília,<br/>rpt_reference_dates"| OK4["D3.4"]
+    G{"Corte de chargeback > 2%"} -->|"filtro de métrica<br/>do MetricFlow"| X6["ignora o intervalo,<br/>devolve merchant errado"]
+    G -->|"aplicar sobre o resultado,<br/>desempate por merchant"| OK5["D3.5"]
+    class OK1,OK2,OK3,OK4,OK5 escolhida
+    class X1,X2,X3,X4,X5,X6 descartada
+    classDef escolhida fill:#d4edda,stroke:#2e7d32,color:#1b5e20
+    classDef descartada fill:#fde2e1,stroke:#c62828,color:#b71c1c
+```
+
+Verde: escolha (com a decisão deste ADR). Vermelho: alternativa descartada, com o número que a descartou.
+
 ## Decisões
 
 ### D3.1 — MetricFlow, e não Cube

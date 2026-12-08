@@ -15,6 +15,24 @@ a resposta estava errada ou insuficiente) e o que faria com mais tempo, em ordem
 > completa fica versionada aqui, junto com o código; e as garantias (testes, invariante, dialeto)
 > são reexecutadas na CI, não dependem de alguém lembrar.**
 
+## Mapa de decisões
+
+```mermaid
+flowchart TD
+    O{"Onde registrar<br/>as decisões?"} -->|"um ADR por discussão<br/>(laboratório)"| X1["20 ADRs, ~27 mil palavras:<br/>pesado para avaliar"]
+    O -->|"só README"| X2["sem alternativas<br/>nem números"]
+    O -->|"README curto +<br/>um ADR por etapa"| OK1["D5.1"]
+    G{"Como garantir que<br/>nada regrida?"} -->|"rodar à mão"| X3["depende de disciplina"]
+    G -->|"CI: build, invariante,<br/>camadas e dialeto"| OK2["D5.2"]
+    I{"Como descrever<br/>o uso de IA?"} -->|"como foi: o que a IA fez,<br/>o que o Leonardo decidiu<br/>e os erros da IA"| OK3["D5.3"]
+    class OK1,OK2,OK3 escolhida
+    class X1,X2,X3 descartada
+    classDef escolhida fill:#d4edda,stroke:#2e7d32,color:#1b5e20
+    classDef descartada fill:#fde2e1,stroke:#c62828,color:#b71c1c
+```
+
+Verde: escolha (com a decisão deste ADR). Vermelho: alternativa descartada, com o número que a descartou.
+
 ## Decisões
 
 ### D5.1 — README curto + um ADR por etapa
