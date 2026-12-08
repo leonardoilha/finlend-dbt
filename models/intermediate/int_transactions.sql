@@ -1,53 +1,70 @@
+{%- set window_start = merge_window_start() %}
+{%- set window_start_utc = merge_window_start_utc() %}
+
 {{
     config(
         materialized='incremental'
         , unique_key='transaction_id'
         , incremental_strategy=('merge' if target.type == 'bigquery' else 'delete+insert')
         , on_schema_change='fail'
+        , incremental_predicates=(
+            [dest_prefix() ~ 'created_at_utc >= ' ~ window_start_utc]
+            if window_start_utc else none
+        )
+        , partition_by=(
+            {'field': 'created_at_utc', 'data_type': 'timestamp', 'granularity': 'day'}
+            if target.type == 'bigquery' else none
+        )
         , cluster_by=(['transaction_id'] if target.type == 'bigquery' else none)
     )
 }}
 
-{%- set lookback = var('incremental_lookback_hours') %}
 {%- set status_cols = ['authorized', 'captured', 'failed', 'refunded', 'chargeback'] %}
+{%- set window_filter = 'created_at_utc >= ' ~ window_start_utc if window_start_utc else none %}
+{%- set tx_watermark = incremental_watermark('_last_ingested_at', window_filter) %}
+{%- set settlement_watermark = incremental_watermark('_settlement_ingested_at', window_filter) %}
 
 with
-    watermarks as (
+    new_events as (
+        select *
+        from {{ ref('stg_transactions__status_events') }}
+        where not is_test
         {%- if is_incremental() %}
-        select
-            {{ subtract_hours("coalesce(max(_last_ingested_at), timestamp '1900-01-01')", lookback) }} as tx_watermark
-            , {{ subtract_hours("coalesce(max(_settlement_ingested_at), timestamp '1900-01-01')", lookback) }} as settlement_watermark
-        from {{ this }}
-        {%- else %}
-        select
-            timestamp '1900-01-01' as tx_watermark
-            , timestamp '1900-01-01' as settlement_watermark
+            and _ingested_at > {{ tx_watermark }}
+        {%- if window_start_utc %}
+            and created_at_utc >= {{ window_start_utc }}
+        {%- endif %}
         {%- endif %}
     )
 
-    , status_events as (
-        select *
-        from {{ ref('stg_transactions__status_events') }}
-    )
-
-    , settlement_transactions as (
-        select *
-        from {{ ref('stg_settlement_transactions') }}
-    )
-
+    /*
+        Repasse com folga de 1 dia: settlement_date está em Brasília e o corte da janela é
+        meia-noite UTC; uma venda do primeiro dia da janela pode ter repasse no dia anterior.
+    */
     , settlements as (
         select
             settlement_id
+            , transaction_ids
+            , settlement_date
             , gross_amount_cents
             , fee_amount_cents
-        from {{ ref('stg_settlements') }}
+            , _ingested_at
+        from {{ ref('int_settlements') }}
+        {%- if is_incremental() and window_start %}
+        where settlement_date >= {{ merge_window_start(margin_days=1) }}
+        {%- endif %}
     )
 
-    , new_events as (
-        select *
-        from status_events
-        where not is_test
-            and _ingested_at > (select tx_watermark from watermarks)
+    , settlement_transactions as (
+        select
+            settlements.settlement_id
+            , transaction_id
+            , settlements.settlement_date
+            , settlements.gross_amount_cents
+            , settlements.fee_amount_cents
+            , settlements._ingested_at
+        from settlements
+        {{ cross_join_unnest('settlements.transaction_ids', 'transaction_id') }}
     )
 
     , new_partials as (
@@ -82,7 +99,7 @@ with
 
         select transaction_id
         from settlement_transactions
-        where _ingested_at > (select settlement_watermark from watermarks)
+        where _ingested_at > {{ settlement_watermark }}
     )
 
     , existing_partials as (
@@ -105,6 +122,9 @@ with
             , _last_ingested_at
         from {{ this }}
         where transaction_id in (select transaction_id from affected_transactions)
+        {%- if window_filter %}
+            and {{ window_filter }}
+        {%- endif %}
     )
     {%- endif %}
 
@@ -150,17 +170,15 @@ with
     */
     , settlement_links as (
         select
-            settlement_transactions.transaction_id
-            , settlement_transactions.settlement_id
-            , settlement_transactions.settlement_date
-            , settlements.gross_amount_cents as settlement_gross_amount_cents
-            , settlements.fee_amount_cents as settlement_fee_amount_cents
-            , settlement_transactions._ingested_at as _settlement_ingested_at
+            transaction_id
+            , settlement_id
+            , settlement_date
+            , gross_amount_cents as settlement_gross_amount_cents
+            , fee_amount_cents as settlement_fee_amount_cents
+            , _ingested_at as _settlement_ingested_at
         from settlement_transactions
-        inner join settlements
-            on settlement_transactions.settlement_id = settlements.settlement_id
         {%- if is_incremental() %}
-        where settlement_transactions.transaction_id in (select transaction_id from combined)
+        where transaction_id in (select transaction_id from combined)
         {%- endif %}
     )
 

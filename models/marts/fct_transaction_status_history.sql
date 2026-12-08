@@ -1,9 +1,15 @@
+{%- set window_start = merge_window_start(margin_days=1) %}
+
 {{
     config(
         materialized='incremental'
         , unique_key='status_interval_id'
         , incremental_strategy=('merge' if target.type == 'bigquery' else 'delete+insert')
         , on_schema_change='fail'
+        , incremental_predicates=(
+            [dest_prefix() ~ 'valid_from_date_brt >= ' ~ window_start]
+            if window_start else none
+        )
         , partition_by=(
             {'field': 'valid_from_date_brt', 'data_type': 'date', 'granularity': 'day'}
             if target.type == 'bigquery' else none
@@ -12,28 +18,21 @@
     )
 }}
 
-{%- set lookback = var('incremental_lookback_hours') %}
+{%- set watermark = incremental_watermark('_last_ingested_at', 'valid_from_date_brt >= ' ~ window_start if window_start else none) %}
 
 with
-    watermarks as (
-        {%- if is_incremental() %}
-        select
-            {{ subtract_hours("coalesce(max(_last_ingested_at), timestamp '1900-01-01')", lookback) }} as watermark
-        from {{ this }}
-        {%- else %}
-        select timestamp '1900-01-01' as watermark
-        {%- endif %}
-    )
-
-    , status_intervals as (
+    status_intervals as (
         select *
         from {{ ref('int_transaction_status_history') }}
+        {%- if is_incremental() and window_start %}
+        where valid_from_utc >= {{ merge_window_start_utc() }}
+        {%- endif %}
     )
 
     , affected_transactions as (
         select distinct transaction_id
         from status_intervals
-        where _last_ingested_at > (select watermark from watermarks)
+        where _last_ingested_at > {{ watermark }}
     )
 
     , final as (

@@ -1,8 +1,9 @@
 """Confere a arquitetura medalhão (ADR-02 D2.6) no manifest do dbt.
 
 Regras (cada modelo só lê da própria camada ou da camada logo abaixo):
-    bronze (models/staging)       -> sources ou bronze (a ponte stg_settlement_transactions
-                                     reaproveita a deduplicação de stg_settlements)
+    bronze (models/staging)       -> sources ou bronze (stg_settlements deduplica
+                                     stg_settlements__deliveries; a ponte
+                                     stg_settlement_transactions reaproveita stg_settlements)
     prata  (models/intermediate)  -> bronze ou prata
     ouro   (models/marts)         -> prata ou ouro (nunca staging nem source direto)
 
