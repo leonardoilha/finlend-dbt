@@ -33,6 +33,33 @@ negócio em Brasília. 16 modelos e 132 testes; o build do lote 1 passa com 2 av
 | Chargebacks | 0 na execução padrão | 85 |
 | Vendas no dia certo | 79,1% (1.460 de 6.973 no dia seguinte) | 100% |
 
+## Mapa de decisões
+
+```mermaid
+flowchart TD
+    S{"Qual é o status atual<br/>de uma transação?"} -->|"última linha que chegou<br/>(_ingested_at)"| X1["erra 212 transações"]
+    S -->|"evento mais recente<br/>(updated_at + precedência)"| OK1["D2.1"]
+    H{"Qual era o status<br/>na data X?"} -->|"snapshot do dbt"| X2["usa horário de ingestão"]
+    H -->|"fechar só a última linha"| X3["153 eventos fora de ordem"]
+    H -->|"valid_from / valid_to,<br/>recalcula a transação"| OK2["D2.2"]
+    R{"Onde mora a taxa?"} -->|"em cada transação<br/>(join com o repasse)"| X4["2,93x a receita real"]
+    R -->|"rateio por valor"| X5["número inventado"]
+    R -->|"no repasse + ponte"| OK3["D2.3"]
+    E{"Venda desfeita<br/>e repassada?"} -->|"descontar a taxa da receita"| X6["afirma regra sem dado"]
+    E -->|"flag + taxa em risco<br/>(115 casos, R$ 662,91)"| OK4["D2.4"]
+    T{"Qual é o dia?"} -->|"date() em UTC"| X7["20,9% no dia errado"]
+    T -->|"offset fixo -3h"| X8["frágil, sem intenção"]
+    T -->|"macro com fuso"| OK5["D2.5"]
+    C{"Onde ficam UTC<br/>e Brasília?"} -->|"as duas no fato"| X9["40 colunas, consumidor confunde"]
+    C -->|"UTC na prata,<br/>Brasília nos marts"| OK6["D2.6: medalhão,<br/>checado na CI"]
+    class OK1,OK2,OK3,OK4,OK5,OK6 escolhida
+    class X1,X2,X3,X4,X5,X6,X7,X8,X9 descartada
+    classDef escolhida fill:#d4edda,stroke:#2e7d32,color:#1b5e20
+    classDef descartada fill:#fde2e1,stroke:#c62828,color:#b71c1c
+```
+
+Verde: escolha (com a decisão deste ADR). Vermelho: alternativa descartada, com o número que a descartou.
+
 ## Decisões
 
 ### D2.1 — Uma linha por transação; status atual pelo evento mais recente

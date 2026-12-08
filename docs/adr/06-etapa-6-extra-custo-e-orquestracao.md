@@ -16,6 +16,28 @@ Escolher um extra: custo (por que a conta triplicou, olhando só o código legad
 > A orquestração entra só no que a Parte 4 depende (o limite de 35 dias do MERGE e a reconciliação
 > diária precisam de um job diário), registrada aqui como decisão, sem virar uma segunda entrega.
 
+## Mapa de decisões
+
+```mermaid
+flowchart TD
+    X{"Qual extra?"} -->|"os dois completos"| X1["o enunciado pede um"]
+    X -->|"custo"| OK1["D6.1"]
+    OK1 --> C{"Por que a conta<br/>triplicou?"}
+    C -->|"rebuild completo, IN UNNEST,<br/>SELECT * no raw"| OK2["D6.2: legado ~US$ 1.130/mês,<br/>dobra com o histórico"]
+    OK2 --> A{"O incremental<br/>já resolve?"}
+    A -->|"marca d'água por subconsulta,<br/>testes a cada 15 min"| X2["655 GB por execução,<br/>~US$ 10.870/mês"]
+    A -->|"marca d'água constante, prata<br/>particionada, testes no diário"| OK3["D6.4: 67 GB, ~US$ 1.300/mês;<br/>2 anos: ~1.900 contra ~4.590"]
+    O{"Orquestração<br/>(o que a Parte 4 exige)"} -->|"Airflow"| X3["mais infraestrutura"]
+    O -->|"cadência de 5 ou 10 min"| X4["+50% de execuções<br/>por -3,9 min de p95"]
+    O -->|"dbt Cloud: 15 min,<br/>diário e correção"| OK4["D6.3"]
+    class OK1,OK2,OK3,OK4 escolhida
+    class X1,X2,X3,X4 descartada
+    classDef escolhida fill:#d4edda,stroke:#2e7d32,color:#1b5e20
+    classDef descartada fill:#fde2e1,stroke:#c62828,color:#b71c1c
+```
+
+Verde: escolha (com a decisão deste ADR). Vermelho: alternativa descartada, com o número que a descartou.
+
 ## Decisões
 
 ### D6.1 — Extra escolhido: custo
