@@ -115,7 +115,7 @@ Para Risco, "acima de 2%" quer dizer "vai dar problema com a bandeira". Origem: 
 | Descartada | Por quê |
 |---|---|
 | `current_date` | Contradiz o enunciado e torna as respostas não reproduzíveis |
-| Últimos 30 / 7 dias | Não é o padrão de relatório financeiro; o resultado alternativo fica no SEMANTIC_NOTES |
+| Últimos 30 / 7 dias | Não é o padrão de relatório financeiro; o agente cita essa leitura como alternativa (regra 13 do SEMANTIC_NOTES) |
 
 Origem: lab 0005.
 

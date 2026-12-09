@@ -142,8 +142,9 @@ Parte 4.
 
 ## Parte 3 — Camada semântica
 
-Detalhes em [`SEMANTIC_NOTES.md`](SEMANTIC_NOTES.md): modelo, as 5 perguntas com comando,
-SQL gerado e resultado, armadilhas e lacunas. Resultados sobre o lote 1 (agora = 20/11/2026
+As regras que o agente segue (tabelas, joins, glossário, armadilhas e limites) estão em
+[`SEMANTIC_NOTES.md`](SEMANTIC_NOTES.md); comando, SQL gerado e resultado de cada pergunta estão
+em [`resultados/`](resultados/). Resultados sobre o lote 1 (agora = 20/11/2026
 11:49 em Brasília):
 
 | Pergunta | Resposta |
@@ -297,7 +298,7 @@ incompletos ([detalhes](SEMANTIC_NOTES.md#pergunta-4-durante-o-dia-impacto-da-pa
 | Fuso da `settlement_date` | Já é data de negócio (Brasília) | É `DATE`, não `TIMESTAMP`, e repasse é um conceito de dia útil local |
 | Estorno parcial | Tratado como integral | A fonte não traz valor de estorno |
 | Período da taxa de chargeback | Oficial por evento: chargebacks registrados no período sobre vendas do período (`chargeback_rate`); coorte como secundária (`chargeback_rate_by_cohort`) | É a régua das bandeiras, cuja multa recai sobre a credenciadora; a coorte do período corrente ainda vai subir (2 merchants acima de 2% contra 6). Substituiu uma versão em que o agente perguntava a regra ([ADR-03 D3.3](docs/adr/03-etapa-3-camada-semantica.md)) |
-| "Último mês" / "última semana" / "este trimestre" | Mês-calendário anterior; semana anterior de segunda a domingo; trimestre até hoje. O agente cita a leitura e a alternativa | Padrão de relatório financeiro. Os resultados alternativos estão no SEMANTIC_NOTES |
+| "Último mês" / "última semana" / "este trimestre" | Mês-calendário anterior; semana anterior de segunda a domingo; trimestre até hoje. O agente cita a leitura e a alternativa | Padrão de relatório financeiro. O agente diz qual leitura usou e cita a alternativa (regra 13 do SEMANTIC_NOTES) |
 | "Hoje" / "agora" | Maior `_ingested_at`, em Brasília | Dado pelo enunciado; materializado em `rpt_reference_dates` |
 | Repasse reenviado | Dedup por `settlement_id`, fica a entrega mais recente | Não acontece nos lotes, mas evita fan-out se `paid_at` vier por reenvio |
 | Taxa devolvida em estorno após repasse | Receita sem desconto; taxa em risco como estimativa separada (R$ 662,91 no lote 1) e pergunta ao financeiro ([ADR-02 D2.4](docs/adr/02-etapa-2-refatoracao.md)) | Não há dado para decidir; descontar afirmaria uma regra desconhecida |
