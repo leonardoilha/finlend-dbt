@@ -2,7 +2,7 @@
     Regra: a taxa em risco de um repasse nunca passa a taxa do próprio repasse. A divisão é
     proporcional ao valor de cada venda dentro do bruto, então a soma das partes é no máximo
     a taxa inteira. Também garante que a estimativa não reintroduz o fan-out do legado.
-    Ver docs/adr/02-etapa-2-refatoracao.md.
+    Ver docs/etapa-2/ADR008-taxa-em-risco.md.
 */
 with
     transactions as (

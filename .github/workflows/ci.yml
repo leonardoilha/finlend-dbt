@@ -1,4 +1,4 @@
-# CI do projeto: dbt build sobre o lote 1 + prova da invariante incremental (docs/adr/05-etapa-5-registro-de-decisoes.md).
+# CI do projeto: dbt build sobre o lote 1 + prova da invariante incremental (docs/etapa-5/ADR031-ci-com-build-invariante-e-dialeto.md).
 # Roda inteiro em DuckDB, sem segredos nem conta em nuvem.
 name: ci
 
@@ -33,17 +33,17 @@ jobs:
           python scripts/carregar_lote.py 1
           dbt build --exclude tag:legacy
 
-      - name: Arquitetura medalhão (docs/adr/02-etapa-2-refatoracao.md)
+      - name: Arquitetura medalhão (docs/etapa-2/ADR010-arquitetura-medalhao.md)
         run: python scripts/checar_camadas.py
 
       - name: Prova da invariante (incremental == full refresh)
         run: python scripts/provar_invariante.py
 
-      - name: Reconciliação acusa e corrige linha perdida (docs/adr/04-etapa-4-incremental-near-real-time.md)
+      - name: Reconciliação acusa e corrige linha perdida (docs/etapa-4/ADR027-reconciliacao-diaria.md)
         run: python scripts/demonstrar_reconciliacao.py
 
   bigquery:
-    # Compila o projeto para BigQuery sem conexão e valida sintaxe e dialeto (docs/adr/04-etapa-4-incremental-near-real-time.md).
+    # Compila o projeto para BigQuery sem conexão e valida sintaxe e dialeto (docs/etapa-4/ADR029-mesmo-codigo-duckdb-bigquery.md).
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

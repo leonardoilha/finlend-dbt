@@ -1,4 +1,4 @@
-"""Confere a arquitetura medalhão (ADR-02 D2.6) no manifest do dbt.
+"""Confere a arquitetura medalhão (ADR010) no manifest do dbt.
 
 Regras (cada modelo só lê da própria camada ou da camada logo abaixo):
     bronze (models/staging)       -> sources ou bronze (stg_settlements deduplica
@@ -55,7 +55,7 @@ def main() -> int:
 
     print("Modelos por camada:", ", ".join(f"{k}={v}" for k, v in sorted(contagem.items())))
     if violacoes:
-        print("Violações da arquitetura medalhão (ADR-02 D2.6):")
+        print("Violações da arquitetura medalhão (ADR010):")
         for v in violacoes:
             print("  -", v)
         return 1

@@ -7,9 +7,9 @@
     Recalcula o estado de forma independente (row_number sobre a fonte, sem as agregações
     do fato) e compara conjunto de transações + status atual. Também pega perda ou
     duplicação de transações no fato, inclusive após cargas incrementais.
-    Ver docs/adr/02-etapa-2-refatoracao.md.
+    Ver docs/etapa-2/ADR005-grao-e-status-atual.md.
 */
--- full_scan: varre o fato inteiro; fica fora da execução de 15 min (ADR-04 D4.5).
+-- full_scan: varre o fato inteiro; fica fora da execução de 15 min (ADR028).
 {{ config(tags=['full_scan']) }}
 
 with

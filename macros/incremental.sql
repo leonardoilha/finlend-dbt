@@ -1,5 +1,5 @@
 {#
-  Janela do MERGE nas execuções de 15 min (ADR-04 D4.5 e ADR-06 D6.4): primeiro dia que a
+  Janela do MERGE nas execuções de 15 min (ADR028 e ADR038): primeiro dia que a
   execução pode reescrever. Sem a var limit_merge_days (execução diária), devolve none e nada
   é limitado. Também vale no config() (incremental_predicates); no corpo do modelo, use
   junto com is_incremental(). `margin_days` alarga a janela para leituras que precisam de folga (data em
@@ -22,7 +22,7 @@
 
 
 {#
-  Marca d'água do incremental como CONSTANTE (ADR-06 D6.4). Lê max(coluna) do próprio
+  Marca d'água do incremental como CONSTANTE (ADR038). Lê max(coluna) do próprio
   modelo antes de compilar o SQL e devolve um literal timestamp '...', já com a margem de
   incremental_lookback_hours. No BigQuery, filtro por subconsulta não poda partição; com
   literal, a leitura de eventos novos cai para as partições de hoje e de ontem.

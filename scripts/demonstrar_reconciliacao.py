@@ -1,4 +1,4 @@
-"""Demonstra a reconciliação do incremental (ADR-04 D4.4) com uma linha perdida de propósito.
+"""Demonstra a reconciliação do incremental (ADR027) com uma linha perdida de propósito.
 
 Cenário: depois da carga do lote 1, chega um backfill com o estorno de uma transação
 capturada, mas gravado com o _ingested_at ORIGINAL, 5 horas antes da marca d'água. Como a

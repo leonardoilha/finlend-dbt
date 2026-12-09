@@ -1,4 +1,4 @@
-"""Compila o projeto para BigQuery SEM conexão e valida o SQL gerado (ADR-04 D4.6).
+"""Compila o projeto para BigQuery SEM conexão e valida o SQL gerado (ADR029).
 
 O projeto roda no DuckDB; a produção da FinLend é BigQuery. Este script garante que todo o
 SQL compilado para o adaptador bigquery:
@@ -6,10 +6,10 @@ SQL compilado para o adaptador bigquery:
   2. não contém funções ou sintaxe que só existem no DuckDB.
 
 Compila nos modos do incremental (primeira carga, execução incremental e execução de 15 min
-com limite de partições, ADR-04 D4.5), porque o Jinja gera SQLs diferentes em cada um.
+com limite de partições, ADR028), porque o Jinja gera SQLs diferentes em cada um.
 
 Sem credenciais: a conexão do dbt-bigquery é substituída por uma falsa. A consulta da marca
-d'água (macro incremental_watermark, ADR-06 D6.4) recebe um valor fixo. Por isso o script
+d'água (macro incremental_watermark, ADR038) recebe um valor fixo. Por isso o script
 NÃO executa nada no BigQuery; tipos e funções só seriam conferidos de verdade executando.
 
 Uso (ambiente separado, para não misturar adaptadores):

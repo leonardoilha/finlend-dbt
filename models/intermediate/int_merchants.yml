@@ -4,7 +4,7 @@ models:
   - name: int_merchants
     description: >
       Grão: um merchant, estado atual (SCD tipo 1), em UTC. Camada prata: base de
-      dim_merchants (ADR-02 D2.6). Uso interno.
+      dim_merchants (ADR010). Uso interno.
     config:
       meta:
         owner: analytics-engineering

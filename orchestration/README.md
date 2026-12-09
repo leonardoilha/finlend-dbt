@@ -1,6 +1,6 @@
 # Orquestração
 
-Decisão: [ADR-06 D6.3](../docs/adr/06-etapa-6-extra-custo-e-orquestracao.md). Os jobs da dbt Cloud
+Decisão: [ADR035](../docs/etapa-6/ADR035-orquestracao-dbt-cloud.md). Os jobs da dbt Cloud
 estão definidos como código em [`dbt_cloud/jobs.yml`](dbt_cloud/jobs.yml), no formato do
 [dbt-jobs-as-code](https://github.com/dbt-labs/dbt-jobs-as-code) (ferramenta da dbt Labs). Com
 isso, mudar um job é um PR revisado, e não um clique na interface.
@@ -41,7 +41,7 @@ flowchart TD
 ```
 
 **Por que sem testes:** os testes genéricos varrem a tabela inteira; a cada 15 min eram
-272 dos 655 GB de cada execução no BigQuery (ADR-06 D6.4). Rodam todos no Diário, junto com a
+272 dos 655 GB de cada execução no BigQuery (ADR039). Rodam todos no Diário, junto com a
 reconciliação, que pega qualquer divergência do estado incremental.
 
 **Por que 35 dias:** o crédito repassa em D+30 e o vínculo com o repasse chega quando a venda

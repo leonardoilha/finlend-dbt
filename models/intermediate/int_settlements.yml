@@ -4,9 +4,9 @@ models:
   - name: int_settlements
     description: >
       Grão: um repasse (settlement_id), em UTC e centavos. Camada prata: base de
-      fct_settlements e do repasse de int_transactions (ADR-02 D2.6). Incremental: guarda a
+      fct_settlements e do repasse de int_transactions (ADR010). Incremental: guarda a
       entrega mais recente de cada repasse; nas execuções de 15 min só reescreve repasses dos
-      últimos 35 dias de settlement_date (ADR-06 D6.4). Uso interno; a receita de taxas é lida em fct_settlements.
+      últimos 35 dias de settlement_date (ADR038). Uso interno; a receita de taxas é lida em fct_settlements.
     config:
       meta:
         owner: analytics-engineering

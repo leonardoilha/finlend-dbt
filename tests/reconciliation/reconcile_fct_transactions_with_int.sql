@@ -2,7 +2,7 @@
     Reconciliação: fct_transactions está em dia com int_transactions?
 
     O fato é uma tradução linha a linha da int. Na execução de 15 min com limite de partições
-    (limit_merge_days, ADR-04 D4.5), transações com mais de 35 dias ficam para a execução diária;
+    (limit_merge_days, ADR028), transações com mais de 35 dias ficam para a execução diária;
     se a diária falhar ou o lookback dela não cobrir o intervalo, o fato fica para trás. Este
     teste lista toda transação da int que falta no fato ou cujo estado no fato está atrasado.
     Severidade warn; scripts/reconciliar.py reage com full refresh de fct_transactions+.

@@ -1,7 +1,7 @@
 /*
     Reconciliação: fct_transaction_status_history está em dia com int_transaction_status_history?
 
-    O fato é uma tradução linha a linha da int (ADR-02 D2.6). Se uma execução do fato falhar
+    O fato é uma tradução linha a linha da int (ADR010). Se uma execução do fato falhar
     depois da int, ou o lookback não cobrir o intervalo, o fato fica para trás. Este teste lista
     todo intervalo da int que falta no fato, sobra no fato ou tem o fim (valid_to) atrasado.
     Severidade warn; scripts/reconciliar.py reage com full refresh de

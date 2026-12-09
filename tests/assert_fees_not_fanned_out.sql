@@ -2,7 +2,7 @@
     Regra de negócio: a receita de taxas é contada uma vez por repasse. O legado repetia a
     taxa do repasse em cada transação coberta e quase triplicava o total (R$ 29,5 mil contra
     R$ 10,1 mil no lote 1). Compara a fonte deduplicada com o fato e o resumo por merchant.
-    Ver docs/adr/02-etapa-2-refatoracao.md.
+    Ver docs/etapa-2/ADR007-receita-taxas-no-grao-do-repasse.md.
 */
 with
     source_fees as (

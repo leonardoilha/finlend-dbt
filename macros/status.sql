@@ -33,7 +33,7 @@
 
 
 {#
-  Tipo das estimativas em reais com fração de centavo (taxa em risco, ADR-02 D2.4). Oito casas
+  Tipo das estimativas em reais com fração de centavo (taxa em risco, ADR008). Oito casas
   para que a soma das partes de um repasse não passe da taxa inteira por arredondamento.
 #}
 {% macro estimate_decimal_type() -%}

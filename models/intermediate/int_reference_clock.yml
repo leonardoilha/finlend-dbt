@@ -4,7 +4,7 @@ models:
   - name: int_reference_clock
     description: >
       Grão: uma linha. "Agora" do pipeline em UTC (maior _ingested_at de raw.transactions).
-      Base de rpt_reference_dates (ADR-02 D2.6). Uso interno.
+      Base de rpt_reference_dates (ADR010). Uso interno.
     config:
       meta:
         owner: analytics-engineering

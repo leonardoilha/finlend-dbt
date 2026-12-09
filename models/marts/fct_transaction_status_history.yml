@@ -8,7 +8,7 @@ models:
       evento e valid_to é o updated_at do evento seguinte (nulo na linha atual), em intervalo
       meio aberto [valid_from, valid_to). Responde "qual era o status no instante X" e
       "quanto tempo a transação ficou em cada status". Tradução de
-      int_transaction_status_history para Brasília; incremental (ADR-02 D2.2, ADR-02 D2.6).
+      int_transaction_status_history para Brasília; incremental (ADR006, ADR010).
     config:
       meta:
         grain: status_interval_id

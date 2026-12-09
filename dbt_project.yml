@@ -17,21 +17,21 @@ clean-targets:
   - "dbt_packages"
 
 vars:
-  # Fuso de negócio. Todos os timestamps raw estão em UTC (docs/adr/02-etapa-2-refatoracao.md).
+  # Fuso de negócio. Todos os timestamps raw estão em UTC (docs/etapa-2/ADR009-dia-de-negocio-em-brasilia.md).
   business_timezone: "America/Sao_Paulo"
-  # Margem de segurança (horas) aplicada às marcas d'água do modelo incremental (docs/adr/04-etapa-4-incremental-near-real-time.md).
+  # Margem de segurança (horas) aplicada às marcas d'água do modelo incremental (docs/etapa-4/ADR025-janela-ingested-at-3h.md).
   incremental_lookback_hours: 3
   # Liga os modelos legados (somente para o diagnóstico / comparação). Desligado por padrão.
   enable_legacy: false
 
 # Camadas do projeto:
 #   staging      -> views sobre o schema raw: renomeia, tipa e limpa (um stg_* por fonte)
-#   intermediate -> estado em UTC e lógica reaproveitada (int_*); não exposto (ADR-02 D2.6)
+#   intermediate -> estado em UTC e lógica reaproveitada (int_*); não exposto (ADR010)
 #   marts        -> tabelas consumidas pela camada semântica, datas em Brasília (fct_*, dim_*, rpt_*)
 #   utils        -> apoio ao MetricFlow (time spine)
 #   legacy       -> cópia do legado adaptada ao DuckDB, só para medir o diagnóstico
 # O schema customizado é usado exatamente como escrito (ver macros/generate_schema_name.sql).
-# Convenções de código: docs/adr/02-etapa-2-refatoracao.md.
+# Convenções de código: docs/etapa-2/ADR012-estilo-academy-dbt.md e ADR013-nomes-de-coluna-com-sufixo.md.
 models:
   finlend:
     +persist_docs:

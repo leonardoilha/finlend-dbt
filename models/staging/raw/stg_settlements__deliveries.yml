@@ -5,7 +5,7 @@ models:
     description: >
       Grão: uma linha por entrega de repasse em raw.settlements (mesmo grão da fonte,
       incluindo reentregas). Só renomeia e tipa, sem janela: o filtro por _ingested_at chega
-      ao raw e poda partições (ADR-06 D6.4). Quem deduplica é stg_settlements (recálculo
+      ao raw e poda partições (ADR038). Quem deduplica é stg_settlements (recálculo
       completo, usado nos testes e na reconciliação) e int_settlements (estado incremental).
     columns:
       - name: settlement_id

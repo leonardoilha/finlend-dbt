@@ -8,8 +8,8 @@ models:
       evento e valid_to é o updated_at do evento seguinte (nulo na linha atual), em intervalo
       meio aberto [valid_from, valid_to). Responde "qual era o status no instante X" e
       "quanto tempo a transação ficou em cada status". Tempos em UTC; guarda o estado do
-      incremental (ADR-02 D2.2). Uso interno: os consumidores leem fct_transaction_status_history
-      (ADR-02 D2.6).
+      incremental (ADR006). Uso interno: os consumidores leem fct_transaction_status_history
+      (ADR010).
     config:
       meta:
         owner: analytics-engineering

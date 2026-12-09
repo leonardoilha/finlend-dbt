@@ -2,7 +2,7 @@
     Reconciliação diária: o estado salvo pelo incremental (int_transactions) bate com um
     recálculo completo a partir da fonte?
 
-    O incremental só lê eventos com _ingested_at acima da marca d'água menos 3h (ADR-04 D4.2).
+    O incremental só lê eventos com _ingested_at acima da marca d'água menos 3h (ADR025).
     Uma linha que chegue com _ingested_at mais antigo que isso (backfill que grava o horário
     original, commit do ingestor muito atrasado) fica fora do estado até um full refresh.
     Este teste recalcula o estado de TODAS as transações direto do staging, sem marca d'água,
@@ -10,7 +10,7 @@
     modelo (row_number em vez de arg_max) para não repetir um erro dos dois lados.
 
     Severidade warn: quem reage é scripts/reconciliar.py, que faz o full refresh só da cadeia
-    afetada quando este teste devolve linhas (ADR-04 D4.4). Faz varredura completa da fonte;
+    afetada quando este teste devolve linhas (ADR027). Faz varredura completa da fonte;
     em produção roda no job diário, fora da execução de 15 min.
 */
 {{ config(severity=var('reconciliation_severity', 'warn'), tags=['reconciliation', 'full_scan']) }}
