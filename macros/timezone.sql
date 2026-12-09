@@ -44,7 +44,7 @@
 
 
 {#
-  "Hoje" no fuso de negócio, para limites de janela do MERGE (ADR-04 D4.5).
+  "Hoje" no fuso de negócio, para limites de janela do MERGE (ADR028).
   A var business_today ('AAAA-MM-DD') fixa a data em testes e demonstrações; sem ela, usa o
   relógio do banco. NÃO é o "agora" das perguntas de negócio (esse é rpt_reference_dates).
   DuckDB  : cast(timezone('America/Sao_Paulo', current_timestamp) as date)

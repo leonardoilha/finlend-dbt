@@ -7,9 +7,9 @@ Monta dois bancos DuckDB independentes:
   A (incremental):  carrega lote 1 -> dbt build -> carrega lote 2 -> dbt build (incremental)
                     -> dbt build de novo sem dados novos (idempotência)
   B (full refresh): carrega lote 1 -> carrega lote 2 -> dbt build --full-refresh
-  C (produção, ADR-04 D4.5): carrega lote 1 -> dbt build -> carrega lote 2
+  C (produção, ADR028): carrega lote 1 -> dbt build -> carrega lote 2
                     -> execução de 15 min (dbt run com limit_merge_days, sem testes e sem
-                       os modelos da tag daily, como o job da dbt Cloud, ADR-06 D6.4)
+                       os modelos da tag daily, como o job da dbt Cloud, ADR038)
                     -> execução diária (sem limite, lookback cobrindo o intervalo)
 
 Depois compara, linha a linha (EXCEPT ALL nos dois sentidos), todas as tabelas de marts.

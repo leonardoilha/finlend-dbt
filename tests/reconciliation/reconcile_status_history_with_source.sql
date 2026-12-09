@@ -5,7 +5,7 @@
 
     Mesmo motivo do teste de int_transactions: o histórico também é incremental por
     _ingested_at e perderia uma linha que chegasse antes da marca d'água menos 3h.
-    Severidade warn; scripts/reconciliar.py reage com full refresh do histórico (ADR-04 D4.4).
+    Severidade warn; scripts/reconciliar.py reage com full refresh do histórico (ADR027).
 */
 {{ config(severity=var('reconciliation_severity', 'warn'), tags=['reconciliation', 'full_scan']) }}
 

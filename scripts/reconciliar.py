@@ -1,4 +1,4 @@
-"""Reconciliação diária do incremental (ADR-04 D4.4).
+"""Reconciliação diária do incremental (ADR027).
 
 1. Roda só os testes com a tag `reconciliation` (recálculo completo a partir da fonte,
    comparado com o estado salvo pelos modelos incrementais).
@@ -10,7 +10,7 @@
 3. Roda os testes de novo para confirmar que zerou.
 
 Sai com 0 se terminar reconciliado (com ou sem correção) e 1 se ainda houver divergência.
-Em produção roda na execução diária do orquestrador (ADR-06 D6.3), com o mesmo lock da
+Em produção roda na execução diária do orquestrador (ADR035), com o mesmo lock da
 execução de 15 min para não disputar o MERGE.
 
 Uso:

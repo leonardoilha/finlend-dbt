@@ -29,7 +29,7 @@ metrics:
   - name: chargeback_rate
     label: "Taxa de chargeback (padrão das bandeiras)"
     description: >
-      REGRA OFICIAL (ADR-03 D3.3). Numerador: chargebacks registrados no período
+      REGRA OFICIAL (ADR019). Numerador: chargebacks registrados no período
       (chargeback_at_brt), de vendas de qualquer data. Denominador: transações capturadas
       no período (data da venda, Brasília). É como Visa e Mastercard medem o lojista, e a
       multa recai sobre a credenciadora. Exclui teste, falhas e só autorizadas. Ratio de
@@ -53,7 +53,7 @@ metrics:
   - name: chargeback_rate_by_cohort
     label: "Taxa de chargeback (coorte)"
     description: >
-      Métrica secundária (ADR-03 D3.3). Numerador: transações capturadas no período cujo status
+      Métrica secundária (ADR019). Numerador: transações capturadas no período cujo status
       atual é chargeback. Denominador: transações capturadas no período. Período pela data
       da transação (coorte, Brasília). Mede a qualidade das vendas do período. Coortes
       recentes ficam subestimadas: chargebacks chegam semanas depois da venda.
@@ -123,7 +123,7 @@ metrics:
       Estimativa da parte da receita de taxas que pode ser devolvida se a FinLend devolver a
       taxa quando a venda é estornada ou contestada. Parte da taxa do repasse proporcional ao
       valor da venda, pela data do repasse (mesmo tempo de fee_revenue_brl). NÃO é receita e
-      não deve ser subtraída dela sem confirmação do financeiro (ADR-02 D2.4).
+      não deve ser subtraída dela sem confirmação do financeiro (ADR008).
     type: simple
     type_params:
       measure: fee_at_risk_brl
@@ -132,7 +132,7 @@ metrics:
     label: "Repasses de venda já desfeita"
     description: >
       Vendas estornadas ou contestadas antes da data do repasse que foram repassadas mesmo
-      assim, pelo valor cheio. Quase só crédito (D+30). Sinal de conciliação (ADR-02 D2.4).
+      assim, pelo valor cheio. Quase só crédito (D+30). Sinal de conciliação (ADR008).
     type: simple
     type_params:
       measure: reversed_before_settlement_transactions

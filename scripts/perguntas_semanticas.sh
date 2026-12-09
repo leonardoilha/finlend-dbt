@@ -40,7 +40,7 @@ rodar 0_relogio "--group-by reference__as_of_brt,reference__today_brt,reference_
 rodar 1_pix_merchant_ultimo_mes "--metrics captured_transactions,captured_tpv_brl --group-by merchant,merchant__trade_name --where \"{{ Entity('merchant') }} = 'M002' AND {{ Dimension('transaction__payment_method') }} = 'pix'\" --start-time 2026-10-01 --end-time 2026-10-31"
 
 # 2. Taxa de chargeback por merchant neste trimestre (01/10 a 20/11), pela regra oficial
-#    (ADR-03 D3.3): chargebacks registrados no período sobre vendas do período, como medem as
+#    (ADR019): chargebacks registrados no período sobre vendas do período, como medem as
 #    bandeiras. O corte > 2% é aplicado sobre o resultado (ver SEMANTIC_NOTES.md: o filtro de
 #    métrica do MetricFlow ignora o intervalo de tempo).
 rodar 2_chargeback_trimestre "--metrics chargeback_rate,chargebacks_registered,captured_transactions --group-by merchant,merchant__trade_name --start-time 2026-10-01 --end-time 2026-11-20 --order -chargeback_rate,merchant"

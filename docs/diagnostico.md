@@ -108,7 +108,7 @@ o dia começaria às 21h.
 **Correção.** Macro `to_business_tz` (DuckDB: `AT TIME ZONE`; BigQuery:
 `DATETIME(ts, 'America/Sao_Paulo')`). O UTC da fonte fica na camada intermediate; os marts
 só têm colunas `*_brt` (negócio), e a partição é por `created_date_brt`
-([ADR-02 D2.6](adr/02-etapa-2-refatoracao.md)).
+([ADR010](etapa-2/ADR010-arquitetura-medalhao.md)).
 
 ## 4. "Receita" mal definida (alta)
 
@@ -133,7 +133,7 @@ da venda ou do chargeback?). M017, por exemplo, tem taxa real de 4,8% e o legado
 
 **Correção.** Denominador: transações capturadas no período (inclui as depois estornadas).
 Numerador da regra oficial: chargebacks registrados no período, como medem as bandeiras
-([ADR-03 D3.3](adr/03-etapa-3-camada-semantica.md)); a coorte (chargebacks das
+([ADR019](etapa-3/ADR019-chargeback-oficial-por-evento.md)); a coorte (chargebacks das
 vendas do período) fica como métrica secundária. As duas são métricas ratio no MetricFlow.
 No `merchant_summary`, que cobre a história inteira, as duas regras coincidem.
 

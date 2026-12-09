@@ -1,6 +1,6 @@
 {#
   Macros cross-database (DuckDB e BigQuery). O projeto roda e é testado no DuckDB; a versão
-  BigQuery é validada compilando o projeto para o adaptador bigquery (ADR-04 D4.6).
+  BigQuery é validada compilando o projeto para o adaptador bigquery (ADR029).
 #}
 
 

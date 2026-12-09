@@ -6,7 +6,7 @@ models:
       Grão: um repasse (settlement_id). Fonte única da receita de taxas da FinLend
       (fee_amount_*), reconhecida na settlement_date. A taxa é do repasse inteiro: nunca
       some taxa a partir de linhas de transação. Incremental: nas execuções de 15 min só
-      reescreve repasses dos últimos 35 dias de settlement_date (ADR-06 D6.4).
+      reescreve repasses dos últimos 35 dias de settlement_date (ADR038).
     config:
       meta:
         grain: settlement_id

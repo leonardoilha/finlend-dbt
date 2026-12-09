@@ -1,4 +1,4 @@
-"""Mede os indicadores do SLO do near real time (ADR-06 D6.3).
+"""Mede os indicadores do SLO do near real time (ADR037).
 
 1. Duração das execuções: lê um ou mais run_results.json (um por execução) e calcula o p95
    e a fração de execuções dentro da meta (padrão: 15 min). Na dbt Cloud a mesma conta sai

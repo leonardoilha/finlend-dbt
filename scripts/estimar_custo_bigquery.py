@@ -43,7 +43,7 @@ B_FCT_TX = 256
 B_FCT_HIST = 109
 B_FCT_SET = 128
 B_COLUNA = 12                  # uma coluna típica lida por um teste genérico
-JANELA_DIAS = 35               # limit_merge_days (ADR-04 D4.5)
+JANELA_DIAS = 35               # limit_merge_days (ADR028)
 
 tx = TX_DIA * DIAS
 raw_tx = tx * EVENTOS_POR_TX
@@ -69,7 +69,7 @@ def legado() -> list[tuple[str, float]]:
 
 
 def refatorado_como_esta() -> list[tuple[str, float]]:
-    """O código antes do ADR-06 D6.4, compilado para BigQuery: marcas d'água por subconsulta."""
+    """O código antes do ADR038, compilado para BigQuery: marcas d'água por subconsulta."""
     return [
         ("bronze -> int_transactions: eventos novos (filtro por subconsulta lê raw.transactions inteira)", gb(raw_tx, B_RAW_TX)),
         ("bronze -> int_transactions: repasses (dedup + ponte, raw.settlements inteira, 2 leituras)", 2 * gb(raw_set, B_RAW_SET)),
@@ -98,7 +98,7 @@ def testes_15min() -> float:
 
 
 def refatorado_ajustado() -> list[tuple[str, float]]:
-    """Versão final (ADR-06 D6.4): marcas d'água constantes e janela de 35 dias também na prata."""
+    """Versão final (ADR038): marcas d'água constantes e janela de 35 dias também na prata."""
     janela_tx = TX_DIA * JANELA_DIAS
     janela_hist = janela_tx * INTERVALOS_POR_TX
     janela_set = janela_tx * REPASSES_POR_TX
@@ -155,7 +155,7 @@ def main() -> None:
     print(f"Cenário: {TX_DIA:,} transações/dia, {DIAS} dias -> raw.transactions {gb(raw_tx, B_RAW_TX):,.0f} GB, "
           f"int_transactions {gb(tx, B_INT_TX):,.0f} GB, fct_transactions {gb(tx, B_FCT_TX):,.0f} GB")
     leg = tabela("Legado (rebuild a cada 15 min)", legado(), EXECUCOES_DIA)
-    atual = tabela("Refatorado sem os ajustes do ADR-06 D6.4 (job de 15 min)", refatorado_como_esta(), EXECUCOES_DIA)
+    atual = tabela("Refatorado sem os ajustes do ADR038 (job de 15 min)", refatorado_como_esta(), EXECUCOES_DIA)
     d_atual = tabela("Refatorado sem os ajustes (job diário)", diario(atual - testes_15min()), 1)
     aj = tabela("Refatorado, versão final (job de 15 min)", refatorado_ajustado(), EXECUCOES_DIA)
     d_aj = tabela("Refatorado, versão final (job diário: + testes genéricos)", diario(atual - testes_15min()) + [("testes genéricos (saíram do job de 15 min)", testes_15min())], 1)

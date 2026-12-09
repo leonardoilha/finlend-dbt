@@ -6,7 +6,7 @@ models:
       Grão: uma linha por transação (transaction_id), no estado mais recente conhecido, com os
       tempos em UTC como na fonte. Exclui transações de teste. Guarda o estado do incremental
       (a "dobra" dos eventos de status e o vínculo com o repasse). Uso interno: a camada
-      semântica e os consumidores leem fct_transactions (ADR-02 D2.6).
+      semântica e os consumidores leem fct_transactions (ADR010).
     config:
       meta:
         owner: analytics-engineering

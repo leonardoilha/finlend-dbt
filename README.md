@@ -1,8 +1,8 @@
 # FinLend — projeto dbt refatorado
 
 Solução do teste técnico de Analytics Engineer Pleno. O legado do enunciado está em
-[`legacy/`](legacy/). Este README traz as decisões; a regra de decisão de cada etapa, com as
-alternativas descartadas e os números, está num [ADR por etapa](docs/adr/README.md).
+[`legacy/`](legacy/). Este README traz as decisões; cada decisão de arquitetura tem um ADR próprio, com o motivo,
+as alternativas descartadas, os números e os impactos, organizado [por etapa](docs/README.md).
 
 Este repositório foi reorganizado a partir do laboratório
 [`finlend-dbt-refatorado`](https://github.com/leonardoilha/finlend-dbt-refatorado), onde o
@@ -12,12 +12,12 @@ Cada decisão nos ADRs aponta o ADR de origem no laboratório.
 
 | Parte | Onde |
 |---|---|
-| 1. Diagnóstico | [`docs/diagnostico.md`](docs/diagnostico.md) · [ADR-01](docs/adr/01-etapa-1-diagnostico.md) |
-| 2. Refatoração + testes | `models/`, `tests/` e a [seção abaixo](#parte-2--refatoração-seletiva) · [ADR-02](docs/adr/02-etapa-2-refatoracao.md) |
-| 3. Camada semântica | [`semantic/`](semantic/), [`SEMANTIC_NOTES.md`](SEMANTIC_NOTES.md), [`resultados/`](resultados/) · [ADR-03](docs/adr/03-etapa-3-camada-semantica.md) |
-| 4. Incremental | [`int_transactions`](models/intermediate/int_transactions.sql), [`fct_transactions`](models/marts/fct_transactions.sql), [`scripts/provar_invariante.py`](scripts/provar_invariante.py) e a [seção abaixo](#parte-4--near-real-time) · [ADR-04](docs/adr/04-etapa-4-incremental-near-real-time.md) |
-| 5. Decisões | [seção abaixo](#parte-5--decisões) · [ADR-05](docs/adr/05-etapa-5-registro-de-decisoes.md) |
-| 6. Extra: custo | [seção abaixo](#parte-6-extra--custo-do-bigquery) · [ADR-06](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md) |
+| 1. Diagnóstico | [`docs/diagnostico.md`](docs/diagnostico.md) · [Etapa 1](docs/etapa-1/README.md) |
+| 2. Refatoração + testes | `models/`, `tests/` e a [seção abaixo](#parte-2--refatoração-seletiva) · [Etapa 2](docs/etapa-2/README.md) |
+| 3. Camada semântica | [`semantic/`](semantic/), [`SEMANTIC_NOTES.md`](SEMANTIC_NOTES.md), [`resultados/`](resultados/) · [Etapa 3](docs/etapa-3/README.md) |
+| 4. Incremental | [`int_transactions`](models/intermediate/int_transactions.sql), [`fct_transactions`](models/marts/fct_transactions.sql), [`scripts/provar_invariante.py`](scripts/provar_invariante.py) e a [seção abaixo](#parte-4--near-real-time) · [Etapa 4](docs/etapa-4/README.md) |
+| 5. Decisões | [seção abaixo](#parte-5--decisões) · [Etapa 5](docs/etapa-5/README.md) |
+| 6. Extra: custo | [seção abaixo](#parte-6-extra--custo-do-bigquery) · [Etapa 6](docs/etapa-6/README.md) |
 
 ## Impacto e ROI
 
@@ -37,12 +37,12 @@ Resumo; o detalhe, com a conta do custo e a ordem de importância, está em
 ~US$ 1.100/mês com qualquer tamanho de histórico; só o job diário cresce. Cada mês a mais de
 histórico soma ~US$ 190/mês ao legado e ~US$ 33/mês ao refatorado. Com 6 meses o custo é
 equivalente; a partir de ~7 meses o refatorado fica mais barato, e a diferença aumenta todo mês
-([ADR-06 D6.4](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md)). O ganho principal continua
+([ADR038](docs/etapa-6/ADR038-job-15-min-le-so-a-janela.md)). O ganho principal continua
 sendo números corretos.
 
 Além disso, o modelo expõe 115 vendas estornadas antes do repasse e repassadas mesmo assim
 (R$ 9.089,78), um sinal para o financeiro conciliar
-([ADR-02 D2.4](docs/adr/02-etapa-2-refatoracao.md)).
+([ADR008](docs/etapa-2/ADR008-taxa-em-risco.md)).
 
 ## Como rodar
 
@@ -76,9 +76,9 @@ semantic/ (MetricFlow) sobre fct_transactions, fct_settlements, dim_merchants, r
 
 Staging é 1:1 com a fonte (views). A intermediate guarda as entidades em UTC e o estado dos
 incrementais. Os marts traduzem para o negócio, com datas em Brasília (`*_brt`) e nenhuma
-coluna UTC ([ADR-02 D2.6](docs/adr/02-etapa-2-refatoracao.md)). Todo mart
+coluna UTC ([ADR010](docs/etapa-2/ADR010-arquitetura-medalhao.md)). Todo mart
 lê da intermediate, e a CI confere isso com `scripts/checar_camadas.py`
-([ADR-02 D2.6](docs/adr/02-etapa-2-refatoracao.md)).
+([ADR010](docs/etapa-2/ADR010-arquitetura-medalhao.md)).
 
 | Modelo | Grão | Materialização |
 |---|---|---|
@@ -97,7 +97,7 @@ O grão de todos os modelos, inclusive os de staging e intermediate omitidos aqu
 descrição do `.yml` de cada um. Valores em centavos inteiros são a fonte da verdade; reais
 ficam em `DECIMAL(18,2)`. Estilo de código do
 [academy-dbt](https://github.com/leonardoilha-indicium/academy-dbt)
-([ADR-02 D2.8](docs/adr/02-etapa-2-refatoracao.md)). A CI roda `dbt build`, a prova da
+([ADR012](docs/etapa-2/ADR012-estilo-academy-dbt.md)). A CI roda `dbt build`, a prova da
 invariante e a validação de sintaxe BigQuery em cada PR.
 
 ---
@@ -150,7 +150,7 @@ em [`resultados/`](resultados/). Resultados sobre o lote 1 (agora = 20/11/2026
 | Pergunta | Resposta |
 |---|---|
 | 1. Volume Pix do M002 no último mês (outubro) | 24 transações, R$ 2.120,53 |
-| 2. Chargeback > 2% no trimestre | 6 merchants pela regra das bandeiras (M003, M017, M020, M011, M016, M010); pela coorte das vendas do trimestre, 2 ([ADR-03 D3.3](docs/adr/03-etapa-3-camada-semantica.md)) |
+| 2. Chargeback > 2% no trimestre | 6 merchants pela regra das bandeiras (M003, M017, M020, M011, M016, M010); pela coorte das vendas do trimestre, 2 ([ADR019](docs/etapa-3/ADR019-chargeback-oficial-por-evento.md)) |
 | 3. Taxas na última semana (09 a 15/11) | R$ 537,80 em 124 repasses |
 | 4. Estornos hoje até agora | 3 (provisório; chega a 5 depois do lote 2) |
 | 5. Clientes únicos no trimestre | 1.483 no total; de 75 a 116 por merchant (não somar) |
@@ -220,7 +220,7 @@ fct_settlements    PARTITION BY settlement_date     CLUSTER BY merchant_id
 
 Os configs já estão nos modelos, condicionados a `target.type == 'bigquery'`, e o mesmo
 código compila para os dois bancos: cada diferença de dialeto é uma macro com
-`adapter.dispatch` ([ADR-04 D4.6](docs/adr/04-etapa-4-incremental-near-real-time.md)).
+`adapter.dispatch` ([ADR029](docs/etapa-4/ADR029-mesmo-codigo-duckdb-bigquery.md)).
 `scripts/validar_bigquery.py` compila para o adaptador bigquery sem conexão e valida a
 sintaxe na CI. Uma armadilha que muda número sem erro: `DATE_TRUNC(d, WEEK)` no BigQuery
 começa no domingo; a macro usa `WEEK(MONDAY)`, senão a pergunta 3 mudaria de valor.
@@ -240,14 +240,14 @@ transações por dia e 180 dias de histórico. A conta modelo a modelo está em
 
 A primeira versão incremental lia mais que o legado. A versão final passa a marca d'água como
 constante, particiona a prata com a janela de 35 dias e deixa os testes para o job diário
-([ADR-06 D6.4](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md)). A leitura do job de 15 min
+([ADR038](docs/etapa-6/ADR038-job-15-min-le-so-a-janela.md)). A leitura do job de 15 min
 deixa de depender do tamanho do histórico.
 
 O ponto de cuidado é o MERGE no destino: um chargeback hoje numa venda de 3 meses atrás cai
 numa partição antiga. A execução de 15 min limita o MERGE às partições dos últimos 35 dias
 (`incremental_predicates`; o crédito repassa em D+30 e chega com até 31 dias), e uma
 execução diária sem limite aplica o resto, no máximo 24 horas depois
-([ADR-04 D4.5](docs/adr/04-etapa-4-incremental-near-real-time.md)).
+([ADR028](docs/etapa-4/ADR028-merge-limitado-a-35-dias.md)).
 
 ### Uma linha que chega depois da janela
 
@@ -255,7 +255,7 @@ Como a janela é sobre `_ingested_at`, uma linha **atrasada no negócio** (com `
 `updated_at` antigos) entra na próxima execução, como as 63 do lote 2. O único jeito de
 perder um dado é ele chegar com `_ingested_at` **anterior** à marca d'água menos 3 horas
 (um backfill que grava o horário original, por exemplo). Para isso há uma **reconciliação
-diária** ([ADR-04 D4.4](docs/adr/04-etapa-4-incremental-near-real-time.md)): os testes de
+diária** ([ADR027](docs/etapa-4/ADR027-reconciliacao-diaria.md)): os testes de
 `tests/reconciliation/` recalculam o estado da fonte e, se acusarem diferença,
 `scripts/reconciliar.py` faz o full refresh só da cadeia afetada.
 `scripts/demonstrar_reconciliacao.py` prova o ciclo com um estorno gravado 5 horas antes da
@@ -297,11 +297,11 @@ incompletos ([detalhes](SEMANTIC_NOTES.md#pergunta-4-durante-o-dia-impacto-da-pa
 | Quando a taxa é reconhecida | Na `settlement_date`, pago ou não (`is_paid` permite filtrar) | É quando a taxa é retida; `paid_at` é o pagamento ao merchant |
 | Fuso da `settlement_date` | Já é data de negócio (Brasília) | É `DATE`, não `TIMESTAMP`, e repasse é um conceito de dia útil local |
 | Estorno parcial | Tratado como integral | A fonte não traz valor de estorno |
-| Período da taxa de chargeback | Oficial por evento: chargebacks registrados no período sobre vendas do período (`chargeback_rate`); coorte como secundária (`chargeback_rate_by_cohort`) | É a régua das bandeiras, cuja multa recai sobre a credenciadora; a coorte do período corrente ainda vai subir (2 merchants acima de 2% contra 6). Substituiu uma versão em que o agente perguntava a regra ([ADR-03 D3.3](docs/adr/03-etapa-3-camada-semantica.md)) |
+| Período da taxa de chargeback | Oficial por evento: chargebacks registrados no período sobre vendas do período (`chargeback_rate`); coorte como secundária (`chargeback_rate_by_cohort`) | É a régua das bandeiras, cuja multa recai sobre a credenciadora; a coorte do período corrente ainda vai subir (2 merchants acima de 2% contra 6). Substituiu uma versão em que o agente perguntava a regra ([ADR019](docs/etapa-3/ADR019-chargeback-oficial-por-evento.md)) |
 | "Último mês" / "última semana" / "este trimestre" | Mês-calendário anterior; semana anterior de segunda a domingo; trimestre até hoje. O agente cita a leitura e a alternativa | Padrão de relatório financeiro. O agente diz qual leitura usou e cita a alternativa (regra 13 do SEMANTIC_NOTES) |
 | "Hoje" / "agora" | Maior `_ingested_at`, em Brasília | Dado pelo enunciado; materializado em `rpt_reference_dates` |
 | Repasse reenviado | Dedup por `settlement_id`, fica a entrega mais recente | Não acontece nos lotes, mas evita fan-out se `paid_at` vier por reenvio |
-| Taxa devolvida em estorno após repasse | Receita sem desconto; taxa em risco como estimativa separada (R$ 662,91 no lote 1) e pergunta ao financeiro ([ADR-02 D2.4](docs/adr/02-etapa-2-refatoracao.md)) | Não há dado para decidir; descontar afirmaria uma regra desconhecida |
+| Taxa devolvida em estorno após repasse | Receita sem desconto; taxa em risco como estimativa separada (R$ 662,91 no lote 1) e pergunta ao financeiro ([ADR008](docs/etapa-2/ADR008-taxa-em-risco.md)) | Não há dado para decidir; descontar afirmaria uma regra desconhecida |
 | Venda desfeita antes do repasse e repassada mesmo assim | Flag + teste de aviso (115 casos, R$ 9.089,78) | Pode ser pagamento a mais ou compensação fora dos dados; o modelo acusa, não corrige |
 | Histórico de nome do merchant | SCD 1 (nome atual) | A fonte não tem histórico; SCD 2 por snapshot fica como próximo passo |
 
@@ -315,23 +315,23 @@ trabalho, sem exagerar nenhum dos lados:
   BigQuery) a cada mudança.
 - **Eu conduzi as decisões:** discuti cada decisão estrutural uma a uma, sempre pedindo os
   números reais dos dados antes de aceitar, e mudei o rumo do projeto em vários pontos. Cada
-  mudança de rumo virou um ADR no laboratório e está consolidada nos [ADRs por etapa](docs/adr/README.md). Nenhum número entrou nos
+  mudança de rumo virou um ADR no laboratório e está consolidada nos [ADRs](docs/README.md). Nenhum número entrou nos
   documentos sem ser recalculado por uma consulta independente.
 
 **Decisões que mudaram por intervenção minha**
 
 | Ponto | Primeira versão | O que eu propus | Por quê | ADR |
 |---|---|---|---|---|
-| Colunas UTC no fato | `fct_transactions` com 40 colunas, `*_utc` e `*_brt` lado a lado | Estado em UTC numa camada intermediate; o fato só com Brasília (34 colunas) | Quem consulta o fato fora da camada semântica não pode cortar o dia em UTC (1.460 de 6.973 vendas cairiam no dia errado) | [02 D2.6](docs/adr/02-etapa-2-refatoracao.md) |
-| Linha que chega fora da janela do incremental | Full refresh semanal às cegas | Teste de reconciliação diário + full refresh só da cadeia afetada, e só quando acusar | Corrige em até 24h em vez de 7 dias e só paga o rebuild quando há erro (~US$ 12/mês de teste, estimado) | [04 D4.4](docs/adr/04-etapa-4-incremental-near-real-time.md) |
-| Taxa de chargeback | Só por coorte | Primeiro, mostrar coorte e evento lado a lado e perguntar a regra; depois, uma regra padrão: evento oficial (régua das bandeiras), coorte secundária | No trimestre, 2 merchants passam de 2% por coorte e 6 por evento; perguntar a cada consulta deixava a decisão sem dono | [03 D3.3](docs/adr/03-etapa-3-camada-semantica.md) |
-| Cadência e SLO | SLO único; discussão sobre rodar mais vezes | Medir o ganho antes: 15 → 10 min dá só −3,9 min de p95 para +50% de execuções; manter 15 min e separar o SLO do dbt do SLO do ingestor | O atraso dominante é o do ingestor (p95 29 min) | [06 D6.3](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md) |
-| Limite do MERGE | 35 dias sem justificativa escrita | Questionei por que não 30 | Medido: com 30 dias, 403 repasses de crédito (D+30, chegam com 31 dias) esperariam o diário; com 35, nenhum | [04 D4.5](docs/adr/04-etapa-4-incremental-near-real-time.md) |
-| Ferramenta de orquestração | dbt Cloud ou Airflow em aberto | dbt Cloud, com os jobs como código | Domino o dbt e consigo sustentar a operação; jobs revisados por PR | [06 D6.3](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md) |
-| Dialeto | Recomendação de manter só DuckDB | Mesmo código para DuckDB e BigQuery, com macros e validação na CI | A produção é BigQuery; a semana de domingo do BigQuery mudaria a pergunta 3 sem erro | [04 D4.6](docs/adr/04-etapa-4-incremental-near-real-time.md) |
-| Estilo de código | Estilo próprio da primeira versão | Adotar o estilo do [academy-dbt](https://github.com/leonardoilha-indicium/academy-dbt), só formatação e estrutura, sem prefixos de tipo nas colunas (`vl_`, `nk_`) | Padrão que já uso; prefixos renomeariam todas as colunas e as métricas sem ganho para o desafio | [02 D2.8](docs/adr/02-etapa-2-refatoracao.md) |
-| Histórico de status | Só o estado atual | Fato de intervalos `valid_from` / `valid_to` | Responder "quanto tempo ficou autorizada" sem reprocessar o raw | [02 D2.2](docs/adr/02-etapa-2-refatoracao.md) |
-| Taxa devolvida no estorno | Pergunta em aberto no README | Medir a exposição (taxa em risco) e marcar repasse de venda já desfeita | R$ 662,91 em risco e 115 vendas desfeitas repassadas; o financeiro precisa ver o número | [02 D2.4](docs/adr/02-etapa-2-refatoracao.md) |
+| Colunas UTC no fato | `fct_transactions` com 40 colunas, `*_utc` e `*_brt` lado a lado | Estado em UTC numa camada intermediate; o fato só com Brasília (34 colunas) | Quem consulta o fato fora da camada semântica não pode cortar o dia em UTC (1.460 de 6.973 vendas cairiam no dia errado) | [ADR010](docs/etapa-2/ADR010-arquitetura-medalhao.md) |
+| Linha que chega fora da janela do incremental | Full refresh semanal às cegas | Teste de reconciliação diário + full refresh só da cadeia afetada, e só quando acusar | Corrige em até 24h em vez de 7 dias e só paga o rebuild quando há erro (~US$ 12/mês de teste, estimado) | [ADR027](docs/etapa-4/ADR027-reconciliacao-diaria.md) |
+| Taxa de chargeback | Só por coorte | Primeiro, mostrar coorte e evento lado a lado e perguntar a regra; depois, uma regra padrão: evento oficial (régua das bandeiras), coorte secundária | No trimestre, 2 merchants passam de 2% por coorte e 6 por evento; perguntar a cada consulta deixava a decisão sem dono | [ADR019](docs/etapa-3/ADR019-chargeback-oficial-por-evento.md) |
+| Cadência e SLO | SLO único; discussão sobre rodar mais vezes | Medir o ganho antes: 15 → 10 min dá só −3,9 min de p95 para +50% de execuções; manter 15 min e separar o SLO do dbt do SLO do ingestor | O atraso dominante é o do ingestor (p95 29 min) | [ADR035](docs/etapa-6/ADR035-orquestracao-dbt-cloud.md) |
+| Limite do MERGE | 35 dias sem justificativa escrita | Questionei por que não 30 | Medido: com 30 dias, 403 repasses de crédito (D+30, chegam com 31 dias) esperariam o diário; com 35, nenhum | [ADR028](docs/etapa-4/ADR028-merge-limitado-a-35-dias.md) |
+| Ferramenta de orquestração | dbt Cloud ou Airflow em aberto | dbt Cloud, com os jobs como código | Domino o dbt e consigo sustentar a operação; jobs revisados por PR | [ADR035](docs/etapa-6/ADR035-orquestracao-dbt-cloud.md) |
+| Dialeto | Recomendação de manter só DuckDB | Mesmo código para DuckDB e BigQuery, com macros e validação na CI | A produção é BigQuery; a semana de domingo do BigQuery mudaria a pergunta 3 sem erro | [ADR029](docs/etapa-4/ADR029-mesmo-codigo-duckdb-bigquery.md) |
+| Estilo de código | Estilo próprio da primeira versão | Adotar o estilo do [academy-dbt](https://github.com/leonardoilha-indicium/academy-dbt), só formatação e estrutura, sem prefixos de tipo nas colunas (`vl_`, `nk_`) | Padrão que já uso; prefixos renomeariam todas as colunas e as métricas sem ganho para o desafio | [ADR012](docs/etapa-2/ADR012-estilo-academy-dbt.md), [ADR013](docs/etapa-2/ADR013-nomes-de-coluna-com-sufixo.md) |
+| Histórico de status | Só o estado atual | Fato de intervalos `valid_from` / `valid_to` | Responder "quanto tempo ficou autorizada" sem reprocessar o raw | [ADR006](docs/etapa-2/ADR006-historico-de-status-valid-from-valid-to.md) |
+| Taxa devolvida no estorno | Pergunta em aberto no README | Medir a exposição (taxa em risco) e marcar repasse de venda já desfeita | R$ 662,91 em risco e 115 vendas desfeitas repassadas; o financeiro precisa ver o número | [ADR008](docs/etapa-2/ADR008-taxa-em-risco.md) |
 
 **Respostas da IA que estavam erradas e foram corrigidas**
 
@@ -343,7 +343,7 @@ trabalho, sem exagerar nenhum dos lados:
    teste singular.
 3. **Janela incremental em `created_at`.** Medido no lote 2, uma janela de 3 dias perderia 43
    transações e uma de 7 dias, 12. A janela é sobre `_ingested_at`. (A primeira versão da
-   conta trazia 29 e 10; a recontagem está no [ADR-04 D4.2](docs/adr/04-etapa-4-incremental-near-real-time.md).)
+   conta trazia 29 e 10; a recontagem está no [ADR025](docs/etapa-4/ADR025-janela-ingested-at-3h.md).)
 4. **Filtro de métrica no MetricFlow.** `--where "{{ Metric('chargeback_rate', ...) }} > 0.02"`
    rodou sem erro e devolveu um merchant errado, porque calcula a métrica sobre toda a
    história. Só apareceu na conferência com SQL independente (armadilha 6 do SEMANTIC_NOTES).
@@ -357,15 +357,15 @@ trabalho, sem exagerar nenhum dos lados:
 8. **Job de 15 min sem o relógio.** A primeira seleção do job (`int_transactions+`) deixava
    `rpt_reference_dates` de fora: o "agora" do agente ficaria parado até a execução diária.
    O job passou a rodar o DAG inteiro, menos o time spine (depois, também sem testes e sem
-   `merchant_summary`, ADR-06 D6.4).
+   `merchant_summary`, ADR038).
 9. **Leitura da int no BigQuery.** A primeira estimativa dizia que a int era lida só pelas
    transações afetadas; na verdade o fato filtra a int por `_ingested_at`, que não é coluna de
-   partição. Corrigido com a prata particionada ([ADR-06 D6.4](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md)).
+   partição. Corrigido com a prata particionada ([ADR038](docs/etapa-6/ADR038-job-15-min-le-so-a-janela.md)).
 10. **Estimativa de custo do BigQuery.** A primeira conta (~US$ 20 a 30/mês depois do
     incremental) só contava a leitura do raw e supunha que a marca d'água por subconsulta podasse
     partições, o que o BigQuery não faz. Refeita modelo a modelo, com o MERGE no destino, a
     intermediate e os testes, deu ~US$ 10.900/mês para o código daquele momento. Os ajustes do
-    [ADR-06 D6.4](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md) levaram a ~US$ 1.300/mês
+    [ADR038](docs/etapa-6/ADR038-job-15-min-le-so-a-janela.md) levaram a ~US$ 1.300/mês
     ([`IMPACTO_E_ROI.md`](IMPACTO_E_ROI.md)).
 
 ### O que faria com mais tempo (em ordem)
@@ -378,7 +378,7 @@ trabalho, sem exagerar nenhum dos lados:
    premissa de que a marca d'água constante depende.
 3. **Colocar a orquestração em produção** na dbt Cloud: os jobs de 15 min, diário e de
    correção já estão desenhados como código em [`orchestration/`](orchestration/README.md)
-   ([ADR-06 D6.3](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md)), com freshness como gate.
+   ([ADR035](docs/etapa-6/ADR035-orquestracao-dbt-cloud.md)), com freshness como gate.
 4. **Expor a camada semântica ao agente** via API ou MCP, com saved queries e um conjunto de
    avaliação pergunta → consulta esperada.
 5. **Snapshot de merchants (SCD 2)** e testes de anomalia de volume (queda de TPV por
@@ -410,7 +410,7 @@ Escolhi o extra de custo. Olhando só o código legado, em ordem de impacto prov
    o raw para conferir, que é a tabela mais cara.
 
 **Soluções implementadas:** incrementais com marca d'água constante em `_ingested_at`, prata
-particionada e MERGE só na janela de 35 dias (Parte 4 e ADR-06 D6.4); testes no job diário, fora
+particionada e MERGE só na janela de 35 dias (Parte 4 e ADR038); testes no job diário, fora
 do job de 15 min; repasse ligado à transação por igualdade (lista de transações explodida), e taxas lidas de `fct_settlements` sem join com transações; staging com colunas
 explícitas (o JSON vira 3 colunas tipadas); fato particionado por `created_date_brt` e
 clusterizado pelos filtros das perguntas da Parte 3; camada semântica como interface do
@@ -420,5 +420,5 @@ agente, no lugar de SQL livre sobre o raw. Estimativa: 655 → 67 GB por execuç
 no raw, cotas por usuário e labels de custo por modelo.
 
 A orquestração (o outro extra) ficou registrada como decisão no
-[ADR-06 D6.3](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md), porque o limite de 35 dias do
+[ADR035](docs/etapa-6/ADR035-orquestracao-dbt-cloud.md), porque o limite de 35 dias do
 MERGE e a reconciliação diária da Parte 4 dependem dela.

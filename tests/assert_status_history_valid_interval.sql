@@ -1,7 +1,7 @@
 /*
     Regra: todo intervalo fechado termina depois de começar (valid_to > valid_from).
     Um intervalo de duração zero indicaria dois status diferentes no mesmo updated_at.
-    Ver docs/adr/02-etapa-2-refatoracao.md.
+    Ver docs/etapa-2/ADR006-historico-de-status-valid-from-valid-to.md.
 */
 with
     history as (

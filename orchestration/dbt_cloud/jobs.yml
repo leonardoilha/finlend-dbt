@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/dbt-labs/dbt-jobs-as-code/main/src/dbt_jobs_as_code/schemas/load_job_schema.json
 #
-# Jobs da dbt Cloud como código (ADR-06 D6.3), no formato do dbt-jobs-as-code (dbt Labs).
+# Jobs da dbt Cloud como código (ADR035), no formato do dbt-jobs-as-code (dbt Labs).
 # Os ids da conta, do projeto e do ambiente vêm de vars_prod.yml (templating {{ }}).
 #
 #   pip install dbt-jobs-as-code
@@ -25,9 +25,9 @@ jobs:
       # alerta, sem gastar o build.
       - "dbt source freshness --select source:raw.transactions"
       # dbt run, sem testes: os testes genéricos varrem a tabela inteira e eram 272 dos 655 GB
-      # de cada execução (ADR-06 D6.4); rodam no Diário. Fora também o time spine (estático)
+      # de cada execução (ADR039); rodam no Diário. Fora também o time spine (estático)
       # e merchant_summary (tag daily, relê os fatos inteiros). Marcas d'água constantes e
-      # MERGE limitado aos últimos 35 dias nas tabelas particionadas (ADR-04 D4.5).
+      # MERGE limitado aos últimos 35 dias nas tabelas particionadas (ADR028).
       - "dbt run --exclude tag:legacy tag:daily metricflow_time_spine --vars '{limit_merge_days: 35}'"
     schedule:
       cron: "*/15 * * * *"

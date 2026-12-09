@@ -9,7 +9,7 @@ sources:
     loaded_at_field: _ingested_at
     freshness:
       # Receita do dia é atualizada a cada 15 minutos: acima de 1h sem dados é alerta; com
-      # 6h o job de 15 min para no portão. Ver docs/adr/06-etapa-6-extra-custo-e-orquestracao.md.
+      # 6h o job de 15 min para no portão. Ver docs/etapa-6/ADR035-orquestracao-dbt-cloud.md.
       warn_after: {count: 1, period: hour}
       error_after: {count: 6, period: hour}
 

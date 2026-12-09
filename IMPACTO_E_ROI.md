@@ -20,12 +20,12 @@ Detalhe e consultas em [`docs/diagnostico.md`](docs/diagnostico.md).
 
 - **R$ 9.089,78** em 115 vendas desfeitas antes do repasse e repassadas mesmo assim, pelo
   valor cheio (114 são crédito, D+30). O modelo marca cada caso para o financeiro conciliar
-  ([ADR-02 D2.4](docs/adr/02-etapa-2-refatoracao.md)).
+  ([ADR008](docs/etapa-2/ADR008-taxa-em-risco.md)).
 - **R$ 662,91** de taxa em risco (6,6% da receita de taxas), se a FinLend devolver a taxa no
   estorno. A receita oficial não muda até o financeiro responder.
 - **Chargeback acima de 2% no trimestre:** 6 lojistas pela regra oficial (régua das
   bandeiras, por evento); pela coorte das vendas do trimestre seriam 2
-  ([ADR-03 D3.3](docs/adr/03-etapa-3-camada-semantica.md)).
+  ([ADR019](docs/etapa-3/ADR019-chargeback-oficial-por-evento.md)).
 
 ## Custo de BigQuery (estimativa, sem medição)
 
@@ -79,7 +79,7 @@ de 10 vezes o legado.**
 
 ### Refatorado, versão final: 67 GB por execução, ~US$ 1.300/mês
 
-Os ajustes que estão no código ([ADR-06 D6.4](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md)):
+Os ajustes que estão no código ([ADR038](docs/etapa-6/ADR038-job-15-min-le-so-a-janela.md)):
 1. Marca d'água lida antes da consulta (`run_query`) e passada como constante, para podar as
    partições do raw (hoje e ontem).
 2. `int_transactions` particionada pela data da venda, o histórico por `valid_from_utc` e
@@ -133,7 +133,7 @@ não faz.
 
 - Rebuild completo a cada execução → incremental dentro do SLO de 15 min do dbt. Atraso ponta
   a ponta p95 de 40,5 min, dominado pelo ingestor (p95 de 29 min)
-  ([ADR-06 D6.3](docs/adr/06-etapa-6-extra-custo-e-orquestracao.md)).
+  ([ADR035](docs/etapa-6/ADR035-orquestracao-dbt-cloud.md)).
 - Uma transação que escapa da janela incremental é acusada e corrigida em até 24h pela
   reconciliação diária.
 - 133 testes sobre 17 modelos (todos no job diário), prova da invariante (incremental = full refresh) na CI e SQL
